@@ -5,8 +5,16 @@ import { GatewayModule } from './gateway.module';
 
 async function bootstrap() {
   const app = await NestFactory.create(GatewayModule);
+
+  // Set the global API version prefix to '/api/v1'
+  const apiVersion = 'api/v1';
+  app.setGlobalPrefix(apiVersion);
+
+  // Enable global validation pipe
   app.useGlobalPipes(new ValidationPipe());
+
   const configService = app.get(ConfigService);
   await app.listen(configService.get('PORT'));
 }
+
 bootstrap();
