@@ -1,0 +1,19 @@
+import { Controller, Get, Req, Post, Body} from '@nestjs/common';
+import { GatewayService } from './gateway.service';
+import { SendEmailRequest } from './dto/send-email.request';
+
+@Controller('coinepy')
+export class GatewayController {
+  constructor(private readonly gatewayService: GatewayService) {}
+
+  @Post('send')
+  async sendEmail(@Body() request: SendEmailRequest) {
+    return this.gatewayService.sendEmail(request);
+  }
+
+  @Post('add')
+  async addNewCoin(@Body() request: any) {
+    console.log("Request :", request)
+  }
+
+}

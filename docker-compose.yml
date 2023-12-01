@@ -1,0 +1,67 @@
+version: '3'
+
+services:
+  gatewayapp:
+    build:
+      context: .
+      dockerfile: ./apps/gateway/Dockerfile
+    command: /bin/sh -c "/opt/startup.dev.sh"
+    env_file:
+      - ./apps/gateway/.env
+    volumes:
+      - .:/usr/src/app
+    ports:
+      - '3000:3000'
+    depends_on:
+      - rabbitmq
+
+  mailingapp:
+    build:
+      context: .
+      dockerfile: ./apps/mailing/Dockerfile
+    environment:
+      NODE_TLS_REJECT_UNAUTHORIZED: 0
+    command: /bin/sh -c "/opt/startup.dev.sh"
+    env_file:
+      - ./apps/mailing/.env
+    volumes:
+      - .:/usr/src/app
+    depends_on:
+      - rabbitmq
+      - maildev
+  
+  rabbitmq:
+    image: rabbitmq
+    ports:
+      - '5672:5672'
+  
+  mysql:
+      image: mysql:5.7
+      container_name: mysql
+      volumes:
+        - ./mysql_data:/var/lib/mysql
+      env_file:
+      - .env
+      ports:
+        - 3306:3306
+  
+  phpmyadmin:
+    image: phpmyadmin/phpmyadmin
+    ports:
+      -  8082:80
+    env_file:
+      - .env
+    environment:
+      PMA_HOST: mysql
+      VIRTUAL_HOST: phpmyadmin.${PROJECT_NAME}.local  
+    container_name: ${PROJECT_NAME}_phpmyadmin
+
+  maildev:
+    build:
+      context: .
+      dockerfile: Dockerfile.maildev
+    env_file:
+      - ./apps/mailing/.env
+    ports:
+      - 1080:1080
+      - 1025:1025
