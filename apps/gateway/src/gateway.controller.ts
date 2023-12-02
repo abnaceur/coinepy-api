@@ -13,7 +13,7 @@ export class GatewayController {
   }
 
   @Post('add')
-  async addNewCoin(@Body() request: PairTokenDTO) {
+  async addNewCoin(@Body() request: any) {
     console.log("Request :", request)
     return this.gatewayService.add(request)
   }

@@ -1,4 +1,22 @@
-import { IsNotEmpty, IsString } from "class-validator";
+import { IsInt, IsNotEmpty, IsString } from "class-validator";
+
+export class ReserveDTO {
+  @IsInt()
+  @IsNotEmpty()
+  reserve0: number;
+
+  @IsInt()
+  @IsNotEmpty()
+  reserve1: number;
+
+  @IsInt()
+  @IsNotEmpty()
+  token0Id: number;
+
+  @IsInt()
+  @IsNotEmpty()
+  token1Id: number;
+}
 
 export class PairTokenDTO {
   @IsString()
@@ -9,11 +27,7 @@ export class PairTokenDTO {
   @IsNotEmpty()
   contractABI: string;
 
-  @IsString()
   @IsNotEmpty()
-  token0: string;
-
-  @IsString()
-  @IsNotEmpty()
-  token1: string;
+  reswerves: ReserveDTO;
 }
+

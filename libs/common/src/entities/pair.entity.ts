@@ -16,3 +16,4 @@ export class Pair {
   @OneToMany(() => Reserve, reserve => reserve.pair)
   reserves: Reserve[];
 }
+ 

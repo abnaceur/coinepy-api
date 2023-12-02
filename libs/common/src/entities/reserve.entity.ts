@@ -10,7 +10,7 @@ export class Reserve {
   @Column()
   reserve0: number;
 
-  @Column()
+  @Column() 
   reserve1: number;
 
   @Column({ name: 'token0_id' })
