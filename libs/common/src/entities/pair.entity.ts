@@ -12,6 +12,9 @@ export class Pair {
   @Column('text') // Assuming contractABI is a JSON string
   contractABI: string;
 
+  @Column()
+  blockchain: string;
+
   @OneToMany(() => Reserve, reserve => reserve.pair)
   @JoinColumn({ name: 'reserve_ids' })
   reserves: Reserve[];

@@ -21,7 +21,7 @@ var __metadata = (this && this.__metadata) || function (k, v) {
 var __param = (this && this.__param) || function (paramIndex, decorator) {
     return function (target, key) { decorator(target, key, paramIndex); }
 };
-var _a, _b;
+var _a, _b, _c;
 Object.defineProperty(exports, "__esModule", ({ value: true }));
 exports.CoinepyService = void 0;
 const common_1 = __webpack_require__(/*! @nestjs/common */ "@nestjs/common");
@@ -29,10 +29,12 @@ const typeorm_1 = __webpack_require__(/*! @nestjs/typeorm */ "@nestjs/typeorm");
 const gateway_repository_1 = __webpack_require__(/*! ./gateway.repository */ "./apps/gateway/src/gateway.repository.ts");
 const entities_1 = __webpack_require__(/*! @app/common/entities */ "./libs/common/src/entities/index.ts");
 const typeorm_2 = __webpack_require__(/*! typeorm */ "typeorm");
+const gateway_service_1 = __webpack_require__(/*! ./gateway.service */ "./apps/gateway/src/gateway.service.ts");
 let CoinepyService = class CoinepyService {
-    constructor(datasource, gatewayRepository) {
+    constructor(datasource, gatewayRepository, gatewayService) {
         this.datasource = datasource;
         this.gatewayRepository = gatewayRepository;
+        this.gatewayService = gatewayService;
     }
     async getAll() {
         const pairs = await this.gatewayRepository
@@ -43,11 +45,22 @@ let CoinepyService = class CoinepyService {
             .getMany();
         return pairs;
     }
+    async calculatePrice() {
+        let pairsList = await this.getAll();
+        let savedPrice;
+        pairsList.forEach(async (pairToken) => {
+            const { reserve0, reserve1 } = await this.gatewayService.getPairReserves(pairToken);
+            const token0Value = this.gatewayService.calculateWethBridgValues(reserve0, pairToken.reserves[0].tokens[0].decimal, reserve1, pairToken.reserves[0].tokens[1].decimal);
+            await this.gatewayService.updateReserve(reserve0, reserve1, pairToken.id, pairToken.reserves[0].id);
+            await this.gatewayService.savePrice(token0Value, pairToken.reserves[0].id);
+        });
+        return { code: 200, msg: "Price has been updated" };
+    }
 };
 CoinepyService = __decorate([
     (0, common_1.Injectable)(),
     __param(1, (0, typeorm_1.InjectRepository)(entities_1.Pair)),
-    __metadata("design:paramtypes", [typeof (_a = typeof typeorm_2.DataSource !== "undefined" && typeorm_2.DataSource) === "function" ? _a : Object, typeof (_b = typeof gateway_repository_1.GatewayRepository !== "undefined" && gateway_repository_1.GatewayRepository) === "function" ? _b : Object])
+    __metadata("design:paramtypes", [typeof (_a = typeof typeorm_2.DataSource !== "undefined" && typeorm_2.DataSource) === "function" ? _a : Object, typeof (_b = typeof gateway_repository_1.GatewayRepository !== "undefined" && gateway_repository_1.GatewayRepository) === "function" ? _b : Object, typeof (_c = typeof gateway_service_1.GatewayService !== "undefined" && gateway_service_1.GatewayService) === "function" ? _c : Object])
 ], CoinepyService);
 exports.CoinepyService = CoinepyService;
 
@@ -104,6 +117,9 @@ let GatewayController = class GatewayController {
     async getCoinList() {
         return this.coinepyService.getAll();
     }
+    async getCoinListCalculation() {
+        return this.coinepyService.calculatePrice();
+    }
 };
 __decorate([
     (0, common_1.Post)("add"),
@@ -118,6 +134,12 @@ __decorate([
     __metadata("design:paramtypes", []),
     __metadata("design:returntype", Promise)
 ], GatewayController.prototype, "getCoinList", null);
+__decorate([
+    (0, common_1.Get)("calculate"),
+    __metadata("design:type", Function),
+    __metadata("design:paramtypes", []),
+    __metadata("design:returntype", Promise)
+], GatewayController.prototype, "getCoinListCalculation", null);
 GatewayController = __decorate([
     (0, common_1.Controller)("coinepy"),
     __metadata("design:paramtypes", [typeof (_a = typeof gateway_service_1.GatewayService !== "undefined" && gateway_service_1.GatewayService) === "function" ? _a : Object, typeof (_b = typeof coinepy_service_1.CoinepyService !== "undefined" && coinepy_service_1.CoinepyService) === "function" ? _b : Object])
@@ -227,7 +249,7 @@ var __metadata = (this && this.__metadata) || function (k, v) {
 var __param = (this && this.__param) || function (paramIndex, decorator) {
     return function (target, key) { decorator(target, key, paramIndex); }
 };
-var _a, _b;
+var _a, _b, _c;
 Object.defineProperty(exports, "__esModule", ({ value: true }));
 exports.GatewayService = void 0;
 const common_1 = __webpack_require__(/*! @nestjs/common */ "@nestjs/common");
@@ -237,11 +259,12 @@ const entities_1 = __webpack_require__(/*! @app/common/entities */ "./libs/commo
 const typeorm_2 = __webpack_require__(/*! typeorm */ "typeorm");
 const web3_1 = __webpack_require__(/*! web3 */ "web3");
 let GatewayService = class GatewayService {
-    constructor(datasource, gatewayRepository, bscEndpoint, ethEndpoint) {
+    constructor(datasource, gatewayRepository, bscEndpoint, ethEndpoint, reserveRepository) {
         this.datasource = datasource;
         this.gatewayRepository = gatewayRepository;
         this.bscEndpoint = bscEndpoint;
         this.ethEndpoint = ethEndpoint;
+        this.reserveRepository = reserveRepository;
         this.bscEndpoint = `https://bsc-dataseed.binance.org/`;
         this.ethEndpoint = `https://mainnet.infura.io/v3/REPLACE_WITH_LOCAL_ID`;
     }
@@ -315,6 +338,7 @@ let GatewayService = class GatewayService {
                 pairAddress: request.pairAddress,
                 contractABI: request.contractABI,
                 reserves: [],
+                blockchain: request.blockchain,
             };
             const pairRepository = queryRunner.manager.getRepository(entities_1.Pair);
             const newPair = await pairRepository.save(prepareObject);
@@ -338,6 +362,26 @@ let GatewayService = class GatewayService {
             const newReserve = await rerveRepository.save(prepareObject);
             await queryRunner.commitTransaction();
             return newReserve;
+        }
+        finally {
+            await queryRunner.release();
+        }
+    }
+    async updateReserve(reserve0, reserve1, pairId, reserveId) {
+        const queryRunner = this.getQueryRunner();
+        try {
+            await queryRunner.startTransaction();
+            let existingReserve = await this.reserveRepository.findOne({
+                where: { id: reserveId },
+            });
+            console.log("existingReserve :===>", existingReserve);
+            if (!existingReserve)
+                throw new Error("Reserve Doesn not exit!");
+            existingReserve.reserve0 = reserve0;
+            existingReserve.reserve1 = reserve1;
+            const newReserve = await this.reserveRepository.save(existingReserve);
+            await queryRunner.commitTransaction();
+            return existingReserve[0];
         }
         finally {
             await queryRunner.release();
@@ -369,7 +413,8 @@ GatewayService = __decorate([
     __param(1, (0, typeorm_1.InjectRepository)(entities_1.Pair)),
     __param(2, (0, common_1.Inject)("bscEndpoint")),
     __param(3, (0, common_1.Inject)("ethEndpoint")),
-    __metadata("design:paramtypes", [typeof (_a = typeof typeorm_2.DataSource !== "undefined" && typeorm_2.DataSource) === "function" ? _a : Object, typeof (_b = typeof gateway_repository_1.GatewayRepository !== "undefined" && gateway_repository_1.GatewayRepository) === "function" ? _b : Object, String, String])
+    __param(4, (0, typeorm_1.InjectRepository)(entities_1.Reserve)),
+    __metadata("design:paramtypes", [typeof (_a = typeof typeorm_2.DataSource !== "undefined" && typeorm_2.DataSource) === "function" ? _a : Object, typeof (_b = typeof gateway_repository_1.GatewayRepository !== "undefined" && gateway_repository_1.GatewayRepository) === "function" ? _b : Object, String, String, typeof (_c = typeof typeorm_2.Repository !== "undefined" && typeorm_2.Repository) === "function" ? _c : Object])
 ], GatewayService);
 exports.GatewayService = GatewayService;
 
@@ -484,6 +529,10 @@ __decorate([
     (0, typeorm_1.Column)('text'),
     __metadata("design:type", String)
 ], Pair.prototype, "contractABI", void 0);
+__decorate([
+    (0, typeorm_1.Column)(),
+    __metadata("design:type", String)
+], Pair.prototype, "blockchain", void 0);
 __decorate([
     (0, typeorm_1.OneToMany)(() => reserve_entity_1.Reserve, reserve => reserve.pair),
     (0, typeorm_1.JoinColumn)({ name: 'reserve_ids' }),

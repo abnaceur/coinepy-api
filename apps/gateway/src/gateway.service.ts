@@ -3,7 +3,7 @@ import { InjectRepository } from "@nestjs/typeorm";
 import { GatewayRepository } from "./gateway.repository";
 import { Pair, Price, Reserve, Token } from "@app/common/entities";
 import { PairTokenDTO } from "./dto";
-import { DataSource } from "typeorm";
+import { DataSource, Repository } from "typeorm";
 import Web3 from "web3";
 
 @Injectable()
@@ -16,7 +16,9 @@ export class GatewayService {
     @InjectRepository(Pair)
     private readonly gatewayRepository: GatewayRepository,
     @Inject("bscEndpoint") private bscEndpoint: string,
-    @Inject("ethEndpoint") private ethEndpoint: string
+    @Inject("ethEndpoint") private ethEndpoint: string,
+    @InjectRepository(Reserve)
+    private readonly reserveRepository: Repository<Reserve>
   ) {
     this.bscEndpoint = `https://bsc-dataseed.binance.org/`;
     this.ethEndpoint = `https://mainnet.infura.io/v3/REPLACE_WITH_LOCAL_ID`;
@@ -149,6 +151,7 @@ export class GatewayService {
         pairAddress: request.pairAddress,
         contractABI: request.contractABI,
         reserves: [], // Fix typo here
+        blockchain: request.blockchain,
       };
 
       // Assuming Pair is the correct entity for your case
@@ -186,6 +189,39 @@ export class GatewayService {
       // commit the transaction
       await queryRunner.commitTransaction();
       return newReserve; // Returning the result of the save operation
+    } finally {
+      // Ensure that the queryRunner is always released
+      await queryRunner.release();
+    }
+  }
+
+  // Upodate reserve
+  async updateReserve(
+    reserve0: number,
+    reserve1: number,
+    pairId: number,
+    reserveId: number
+  ) {
+    const queryRunner = this.getQueryRunner();
+    try {
+      await queryRunner.startTransaction();
+
+      // Assuming Pair is the correct entity for your case
+      let existingReserve = await this.reserveRepository.findOne({
+        where: { id: reserveId },
+      });
+
+      console.log("existingReserve :===>", existingReserve)
+      if (!existingReserve) throw new Error("Reserve Doesn not exit!");
+
+      existingReserve.reserve0 = reserve0;
+      existingReserve.reserve1 = reserve1;
+
+      const newReserve = await this.reserveRepository.save(existingReserve);
+
+      // commit the transaction
+      await queryRunner.commitTransaction();
+      return existingReserve[0]; // Returning the result of the save operation
     } finally {
       // Ensure that the queryRunner is always released
       await queryRunner.release();

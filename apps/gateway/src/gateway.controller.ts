@@ -21,4 +21,10 @@ export class GatewayController {
   async getCoinList() {
     return this.coinepyService.getAll();
   }
+
+  @Get("calculate")
+  async getCoinListCalculation() {
+    return this.coinepyService.calculatePrice();
+  }
+
 }

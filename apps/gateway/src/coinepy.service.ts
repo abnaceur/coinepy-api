@@ -3,13 +3,15 @@ import { InjectRepository } from "@nestjs/typeorm";
 import { GatewayRepository } from "./gateway.repository";
 import { Pair, Price, Reserve, Token } from "@app/common/entities";
 import { DataSource } from "typeorm";
+import { GatewayService } from "./gateway.service";
 
 @Injectable()
 export class CoinepyService {
   constructor(
     private readonly datasource: DataSource,
     @InjectRepository(Pair)
-    private readonly gatewayRepository: GatewayRepository
+    private readonly gatewayRepository: GatewayRepository,
+    private readonly gatewayService: GatewayService
   ) {}
 
   async getAll() {
@@ -21,5 +23,42 @@ export class CoinepyService {
       .getMany();
 
     return pairs;
+  }
+
+  async calculatePrice() {
+    let pairsList = await this.getAll();
+    let savedPrice;
+
+    pairsList.forEach(async (pairToken) => {
+      // Get new reserve
+      const { reserve0, reserve1 } = await this.gatewayService.getPairReserves(
+        pairToken
+      );
+
+      // calculate price
+      const token0Value = this.gatewayService.calculateWethBridgValues(
+        reserve0,
+        pairToken.reserves[0].tokens[0].decimal,
+        reserve1,
+        pairToken.reserves[0].tokens[1].decimal
+      );
+
+      // // save new reserve
+      await this.gatewayService.updateReserve(
+        reserve0,
+        reserve1,
+        pairToken.id,
+        pairToken.reserves[0].id
+      );
+
+      // console.log("reservereCreated", reservereCreated);
+      // //  save price
+      await this.gatewayService.savePrice(
+        token0Value,
+        pairToken.reserves[0].id
+      );
+    });
+
+    return {code: 200, msg: "Price has been updated"};
   }
 }
