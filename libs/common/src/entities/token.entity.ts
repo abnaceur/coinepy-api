@@ -1,4 +1,4 @@
-import { Entity, Column, PrimaryGeneratedColumn, OneToMany } from 'typeorm';
+import { Entity, Column, PrimaryGeneratedColumn, OneToMany, OneToOne, JoinColumn, ManyToOne } from 'typeorm';
 import { Reserve } from './reserve.entity';
 
 @Entity()
@@ -12,6 +12,7 @@ export class Token {
   @Column()
   decimal: number;
 
-  @OneToMany(() => Reserve, reserve => reserve.pair)
-  reserves: Reserve[];
+  @ManyToOne(() => Reserve, reserve => reserve.tokens)
+  @JoinColumn({ name: 'reserve_id' })
+  reserve: Reserve;
 }

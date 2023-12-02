@@ -20,7 +20,7 @@ import { GatewayRepository } from "./gateway.repository";
     }),
     TypeOrmModule.forRoot({
       type: "mysql",
-      host: "mysql",
+      host: "localhost",
       port: 3306,
       username: "root",
       password: "root",
@@ -31,6 +31,10 @@ import { GatewayRepository } from "./gateway.repository";
     TypeOrmModule.forFeature([Pair, Price, Reserve, Token]),
   ],
   controllers: [GatewayController],
-  providers: [GatewayService],
+  providers: [
+    GatewayService,
+    { provide: "bscEndpoint", useValue: "https://bsc-dataseed.binance.org/" },
+    { provide: "ethEndpoint", useValue: "https://mainnet.infura.io/v3/REPLACE_WITH_LOCAL_ID" },
+  ],
 })
 export class GatewayModule {}

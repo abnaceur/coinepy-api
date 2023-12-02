@@ -1,51 +1,105 @@
 import { Injectable, Inject } from "@nestjs/common";
-import { SendEmailRequest } from "./dto/send-email.request";
 import { MAILING_SERVICE } from "./constants/services";
 import { ClientProxy } from "@nestjs/microservices";
 import { InjectRepository } from "@nestjs/typeorm";
 import { GatewayRepository } from "./gateway.repository";
-import { Pair, Reserve } from "@app/common/entities";
+import { Pair, Reserve, Token } from "@app/common/entities";
 import { PairTokenDTO } from "./dto";
 import { DataSource } from "typeorm";
+import Web3 from "web3";
+import axios from "axios";
 
 @Injectable()
 export class GatewayService {
+  private web3: Web3;
+  private contract;
+
   constructor(
     private readonly datasource: DataSource,
-    @Inject(MAILING_SERVICE)
-    private mailingClient: ClientProxy,
     @InjectRepository(Pair)
-    private readonly gatewayRepository: GatewayRepository
-  ) {}
+    private readonly gatewayRepository: GatewayRepository,
+    @Inject("bscEndpoint") private bscEndpoint: string,
+    @Inject("ethEndpoint") private ethEndpoint: string
+  ) {
+    this.bscEndpoint = `https://bsc-dataseed.binance.org/`;
+    this.ethEndpoint = `https://mainnet.infura.io/v3/REPLACE_WITH_LOCAL_ID`;
+  }
 
   getQueryRunner() {
     return this.datasource.createQueryRunner();
   }
 
-  async sendEmail(request: SendEmailRequest) {
+  async add(request: PairTokenDTO) {
     try {
-      this.mailingClient.emit("mailing_created", request);
+      // Check if it already exists
+      // const existingPair = await this.gatewayRepository.findOne({
+      //   where: { pairAddress: request.pairAddress },
+      // });
+
+      // if (existingPair) {
+      //   // Pair already exists, handle accordingly (throw an error, return, etc.)
+      //   throw new Error("Pair already exists");
+      // }
+
+      // Add new Paris
+      let pariCreated = await this.addNEwPair(request);
+
+      // Get REserves
+      const { reserve0, reserve1 } = await this.getPairReserves(request);
+
+      // save reserves
+      const reservereCreated = await this.saveReserve(
+        reserve0,
+        reserve1,
+        pariCreated.id
+      );
+
+      // Save Tokens information
+      let token0Created = await this.addTokens(
+        request.token0,
+        request.token0Decimal,
+        reservereCreated.id
+      );
+
+      let token1Created = await this.addTokens(
+        request.token1,
+        request.token1Decimal,
+        reservereCreated.id
+      );
+
+
+      
+      return reservereCreated;
     } catch (err) {
+      // Log or handle errors appropriately
       throw err;
     }
   }
 
-  async add(request: PairTokenDTO) {
+  // Save token
+  async addTokens(tokenName: String, decimal: Number, reserveId: Number) {
+    const queryRunner = this.getQueryRunner();
     try {
-      // Check if it already exists
-      const existingPair = await this.gatewayRepository.findOne({
-        where: { pairAddress: request.pairAddress },
-      });
+      await queryRunner.startTransaction();
 
-      if (existingPair) {
-        // Pair already exists, handle accordingly (throw an error, return, etc.)
-        throw new Error("Pair already exists");
-      }
+      const prepareObject: any = {
+        tokenName,
+        decimal,
+        reserve_id: reserveId, // Fix typo here
+      };
 
-      let pariCreated = await this.addNEwPair(request);
-    } catch (err) {
-      // Log or handle errors appropriately
-      throw err;
+      // Assuming Pair is the correct entity for your case
+      const tokenRepository = queryRunner.manager.getRepository(Token);
+
+      const newToken = await tokenRepository.save(prepareObject);
+
+      // commit the transaction
+      await queryRunner.commitTransaction();
+
+      return newToken; // Returning the result of the save operation
+    } finally {
+      // Ensure that the queryRunner is always released
+      await queryRunner.release();
     }
   }
 
@@ -72,6 +126,61 @@ export class GatewayService {
     } finally {
       // Ensure that the queryRunner is always released
       await queryRunner.release();
+    }
+  }
+
+  // saveReserve;
+  async saveReserve(reserve0: Number, reserve1: Number, pairId: Number) {
+    const queryRunner = this.getQueryRunner();
+    try {
+      await queryRunner.startTransaction();
+
+      const prepareObject: any = {
+        reserve0,
+        reserve1,
+        pair_id: pairId,
+      };
+
+      // Assuming Pair is the correct entity for your case
+      const rerveRepository = queryRunner.manager.getRepository(Reserve);
+
+      const newReserve = await rerveRepository.save(prepareObject);
+
+      // commit the transaction
+      await queryRunner.commitTransaction();
+
+      return newReserve; // Returning the result of the save operation
+    } finally {
+      // Ensure that the queryRunner is always released
+      await queryRunner.release();
+    }
+  }
+
+  initProvider(blockchain) {
+    this.web3 = new Web3(
+      blockchain === "ETH" ? this.ethEndpoint : this.ethEndpoint
+    );
+  }
+
+  initContract({ contractABI, pairAddress }) {
+    this.contract = new this.web3.eth.Contract(
+      JSON.parse(contractABI),
+      pairAddress
+    );
+  }
+
+  async getPairReserves(request: PairTokenDTO) {
+    try {
+      this.initProvider(request.blockchain);
+      this.initContract(request);
+      let reserves: any = await this.contract.methods.getReserves().call();
+
+      return {
+        reserve0: reserves._reserve0.toString(),
+        reserve1: reserves._reserve1.toString(),
+      }; // Return the reserves or handle it as needed
+    } catch (e) {
+      throw e;
     }
   }
 }

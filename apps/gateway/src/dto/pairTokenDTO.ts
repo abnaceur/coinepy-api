@@ -27,7 +27,26 @@ export class PairTokenDTO {
   @IsNotEmpty()
   contractABI: string;
 
+  @IsString()
+  @IsNotEmpty()
+  token0: string;
+
+  @IsInt()
+  @IsNotEmpty()
+  token0Decimal: number;
+
+  @IsString()
+  @IsNotEmpty()
+  token1: string;
+
+  @IsInt()
+  @IsNotEmpty()
+  token1Decimal: number;
+
+  @IsString()
+  @IsNotEmpty()
+  blockchain: string;
+
   @IsNotEmpty()
   reswerves: ReserveDTO;
 }
-
