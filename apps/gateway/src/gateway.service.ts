@@ -3,7 +3,7 @@ import { MAILING_SERVICE } from "./constants/services";
 import { ClientProxy } from "@nestjs/microservices";
 import { InjectRepository } from "@nestjs/typeorm";
 import { GatewayRepository } from "./gateway.repository";
-import { Pair, Reserve, Token } from "@app/common/entities";
+import { Pair, Price, Reserve, Token } from "@app/common/entities";
 import { PairTokenDTO } from "./dto";
 import { DataSource } from "typeorm";
 import Web3 from "web3";
@@ -32,14 +32,14 @@ export class GatewayService {
   async add(request: PairTokenDTO) {
     try {
       // Check if it already exists
-      // const existingPair = await this.gatewayRepository.findOne({
-      //   where: { pairAddress: request.pairAddress },
-      // });
+      const existingPair = await this.gatewayRepository.findOne({
+        where: { pairAddress: request.pairAddress },
+      });
 
-      // if (existingPair) {
-      //   // Pair already exists, handle accordingly (throw an error, return, etc.)
-      //   throw new Error("Pair already exists");
-      // }
+      if (existingPair) {
+        // Pair already exists, handle accordingly (throw an error, return, etc.)
+        throw new Error("Pair already exists");
+      }
 
       // Add new Paris
       let pariCreated = await this.addNEwPair(request);
@@ -55,25 +55,65 @@ export class GatewayService {
       );
 
       // Save Tokens information
-      let token0Created = await this.addTokens(
+      await this.addTokens(
         request.token0,
         request.token0Decimal,
         reservereCreated.id
       );
 
-      let token1Created = await this.addTokens(
+      await this.addTokens(
         request.token1,
         request.token1Decimal,
         reservereCreated.id
       );
 
+      // calculate price
+      const token0Value = this.calculateWethBridgValues(
+        reserve0,
+        request.token0Decimal,
+        reserve1,
+        request.token1Decimal
+      );
 
-      
-      return reservereCreated;
+      // Save tokens
+      let savedPrice = await this.savePrice(token0Value, reservereCreated.id);
+
+      return savedPrice;
     } catch (err) {
       // Log or handle errors appropriately
       throw err;
     }
+  }
+
+  // Save price
+  async savePrice(value, reserveId) {
+    const queryRunner = this.getQueryRunner();
+    try {
+      await queryRunner.startTransaction();
+
+      const prepareObject: any = {
+        value,
+        reserve_id: reserveId, // Fix typo here
+      };
+
+      // Assuming Pair is the correct entity for your case
+      const priceRepository = queryRunner.manager.getRepository(Price);
+
+      const newPrice = await priceRepository.save(prepareObject);
+
+      // commit the transaction
+      await queryRunner.commitTransaction();
+
+      return newPrice; // Returning the result of the save operation
+    } finally {
+      // Ensure that the queryRunner is always released
+      await queryRunner.release();
+    }
+  }
+
+  // Calculate the price
+  calculateWethBridgValues(reserve0, yoken0Decimal, reserve1, reserve1Decimal) {
+    return reserve1 / 10 ** reserve1Decimal / (reserve0 / 10 ** yoken0Decimal);
   }
 
   // Save token

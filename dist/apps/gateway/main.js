@@ -185,16 +185,44 @@ let GatewayService = class GatewayService {
     }
     async add(request) {
         try {
+            const existingPair = await this.gatewayRepository.findOne({
+                where: { pairAddress: request.pairAddress },
+            });
+            if (existingPair) {
+                throw new Error("Pair already exists");
+            }
             let pariCreated = await this.addNEwPair(request);
             const { reserve0, reserve1 } = await this.getPairReserves(request);
             const reservereCreated = await this.saveReserve(reserve0, reserve1, pariCreated.id);
-            let token0Created = await this.addTokens(request.token0, request.token0Decimal, reservereCreated.id);
-            let token1Created = await this.addTokens(request.token1, request.token1Decimal, reservereCreated.id);
-            return reservereCreated;
+            await this.addTokens(request.token0, request.token0Decimal, reservereCreated.id);
+            await this.addTokens(request.token1, request.token1Decimal, reservereCreated.id);
+            const token0Value = this.calculateWethBridgValues(reserve0, request.token0Decimal, reserve1, request.token1Decimal);
+            let savedPrice = await this.savePrice(token0Value, reservereCreated.id);
+            return savedPrice;
         }
         catch (err) {
             throw err;
         }
+    }
+    async savePrice(value, reserveId) {
+        const queryRunner = this.getQueryRunner();
+        try {
+            await queryRunner.startTransaction();
+            const prepareObject = {
+                value,
+                reserve_id: reserveId,
+            };
+            const priceRepository = queryRunner.manager.getRepository(entities_1.Price);
+            const newPrice = await priceRepository.save(prepareObject);
+            await queryRunner.commitTransaction();
+            return newPrice;
+        }
+        finally {
+            await queryRunner.release();
+        }
+    }
+    calculateWethBridgValues(reserve0, yoken0Decimal, reserve1, reserve1Decimal) {
+        return reserve1 / 10 ** reserve1Decimal / (reserve0 / 10 ** yoken0Decimal);
     }
     async addTokens(tokenName, decimal, reserveId) {
         const queryRunner = this.getQueryRunner();
