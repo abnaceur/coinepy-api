@@ -7,6 +7,7 @@ import { MAILING_SERVICE } from "./constants/services";
 import { TypeOrmModule } from "@nestjs/typeorm";
 import { Price, Pair, Reserve, Token } from "@app/common/entities";
 import { GatewayRepository } from "./gateway.repository";
+import { CoinepyService } from "./coinepy.service";
 
 @Module({
   imports: [
@@ -33,6 +34,7 @@ import { GatewayRepository } from "./gateway.repository";
   controllers: [GatewayController],
   providers: [
     GatewayService,
+    CoinepyService,
     { provide: "bscEndpoint", useValue: "https://bsc-dataseed.binance.org/" },
     { provide: "ethEndpoint", useValue: "https://mainnet.infura.io/v3/REPLACE_WITH_LOCAL_ID" },
   ],

@@ -1,13 +1,10 @@
 import { Injectable, Inject } from "@nestjs/common";
-import { MAILING_SERVICE } from "./constants/services";
-import { ClientProxy } from "@nestjs/microservices";
 import { InjectRepository } from "@nestjs/typeorm";
 import { GatewayRepository } from "./gateway.repository";
 import { Pair, Price, Reserve, Token } from "@app/common/entities";
 import { PairTokenDTO } from "./dto";
 import { DataSource } from "typeorm";
 import Web3 from "web3";
-import axios from "axios";
 
 @Injectable()
 export class GatewayService {
@@ -78,7 +75,7 @@ export class GatewayService {
       // Save tokens
       let savedPrice = await this.savePrice(token0Value, reservereCreated.id);
 
-      return savedPrice;
+      return pariCreated;
     } catch (err) {
       // Log or handle errors appropriately
       throw err;
@@ -93,7 +90,7 @@ export class GatewayService {
 
       const prepareObject: any = {
         value,
-        reserve_id: reserveId, // Fix typo here
+        reserve: reserveId, // Fix typo here
       };
 
       // Assuming Pair is the correct entity for your case
@@ -125,7 +122,7 @@ export class GatewayService {
       const prepareObject: any = {
         tokenName,
         decimal,
-        reserve_id: reserveId, // Fix typo here
+        reserve: reserveId, // Fix typo here
       };
 
       // Assuming Pair is the correct entity for your case
@@ -178,7 +175,7 @@ export class GatewayService {
       const prepareObject: any = {
         reserve0,
         reserve1,
-        pair_id: pairId,
+        pair: pairId,
       };
 
       // Assuming Pair is the correct entity for your case
@@ -188,7 +185,6 @@ export class GatewayService {
 
       // commit the transaction
       await queryRunner.commitTransaction();
-
       return newReserve; // Returning the result of the save operation
     } finally {
       // Ensure that the queryRunner is always released

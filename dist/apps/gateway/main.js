@@ -2,6 +2,58 @@
 /******/ 	"use strict";
 /******/ 	var __webpack_modules__ = ({
 
+/***/ "./apps/gateway/src/coinepy.service.ts":
+/*!*********************************************!*\
+  !*** ./apps/gateway/src/coinepy.service.ts ***!
+  \*********************************************/
+/***/ (function(__unused_webpack_module, exports, __webpack_require__) {
+
+
+var __decorate = (this && this.__decorate) || function (decorators, target, key, desc) {
+    var c = arguments.length, r = c < 3 ? target : desc === null ? desc = Object.getOwnPropertyDescriptor(target, key) : desc, d;
+    if (typeof Reflect === "object" && typeof Reflect.decorate === "function") r = Reflect.decorate(decorators, target, key, desc);
+    else for (var i = decorators.length - 1; i >= 0; i--) if (d = decorators[i]) r = (c < 3 ? d(r) : c > 3 ? d(target, key, r) : d(target, key)) || r;
+    return c > 3 && r && Object.defineProperty(target, key, r), r;
+};
+var __metadata = (this && this.__metadata) || function (k, v) {
+    if (typeof Reflect === "object" && typeof Reflect.metadata === "function") return Reflect.metadata(k, v);
+};
+var __param = (this && this.__param) || function (paramIndex, decorator) {
+    return function (target, key) { decorator(target, key, paramIndex); }
+};
+var _a, _b;
+Object.defineProperty(exports, "__esModule", ({ value: true }));
+exports.CoinepyService = void 0;
+const common_1 = __webpack_require__(/*! @nestjs/common */ "@nestjs/common");
+const typeorm_1 = __webpack_require__(/*! @nestjs/typeorm */ "@nestjs/typeorm");
+const gateway_repository_1 = __webpack_require__(/*! ./gateway.repository */ "./apps/gateway/src/gateway.repository.ts");
+const entities_1 = __webpack_require__(/*! @app/common/entities */ "./libs/common/src/entities/index.ts");
+const typeorm_2 = __webpack_require__(/*! typeorm */ "typeorm");
+let CoinepyService = class CoinepyService {
+    constructor(datasource, gatewayRepository) {
+        this.datasource = datasource;
+        this.gatewayRepository = gatewayRepository;
+    }
+    async getAll() {
+        const pairs = await this.gatewayRepository
+            .createQueryBuilder("pair")
+            .leftJoinAndSelect("pair.reserves", "reserve")
+            .leftJoinAndSelect("reserve.prices", "price")
+            .leftJoinAndSelect("reserve.tokens", "token")
+            .getMany();
+        return pairs;
+    }
+};
+CoinepyService = __decorate([
+    (0, common_1.Injectable)(),
+    __param(1, (0, typeorm_1.InjectRepository)(entities_1.Pair)),
+    __metadata("design:paramtypes", [typeof (_a = typeof typeorm_2.DataSource !== "undefined" && typeorm_2.DataSource) === "function" ? _a : Object, typeof (_b = typeof gateway_repository_1.GatewayRepository !== "undefined" && gateway_repository_1.GatewayRepository) === "function" ? _b : Object])
+], CoinepyService);
+exports.CoinepyService = CoinepyService;
+
+
+/***/ }),
+
 /***/ "./apps/gateway/src/constants/services.ts":
 /*!************************************************!*\
   !*** ./apps/gateway/src/constants/services.ts ***!
@@ -35,17 +87,22 @@ var __metadata = (this && this.__metadata) || function (k, v) {
 var __param = (this && this.__param) || function (paramIndex, decorator) {
     return function (target, key) { decorator(target, key, paramIndex); }
 };
-var _a;
+var _a, _b;
 Object.defineProperty(exports, "__esModule", ({ value: true }));
 exports.GatewayController = void 0;
 const common_1 = __webpack_require__(/*! @nestjs/common */ "@nestjs/common");
 const gateway_service_1 = __webpack_require__(/*! ./gateway.service */ "./apps/gateway/src/gateway.service.ts");
+const coinepy_service_1 = __webpack_require__(/*! ./coinepy.service */ "./apps/gateway/src/coinepy.service.ts");
 let GatewayController = class GatewayController {
-    constructor(gatewayService) {
+    constructor(gatewayService, coinepyService) {
         this.gatewayService = gatewayService;
+        this.coinepyService = coinepyService;
     }
     async addNewCoin(request) {
         return this.gatewayService.add(request);
+    }
+    async getCoinList() {
+        return this.coinepyService.getAll();
     }
 };
 __decorate([
@@ -55,9 +112,15 @@ __decorate([
     __metadata("design:paramtypes", [Object]),
     __metadata("design:returntype", Promise)
 ], GatewayController.prototype, "addNewCoin", null);
+__decorate([
+    (0, common_1.Get)("/"),
+    __metadata("design:type", Function),
+    __metadata("design:paramtypes", []),
+    __metadata("design:returntype", Promise)
+], GatewayController.prototype, "getCoinList", null);
 GatewayController = __decorate([
     (0, common_1.Controller)("coinepy"),
-    __metadata("design:paramtypes", [typeof (_a = typeof gateway_service_1.GatewayService !== "undefined" && gateway_service_1.GatewayService) === "function" ? _a : Object])
+    __metadata("design:paramtypes", [typeof (_a = typeof gateway_service_1.GatewayService !== "undefined" && gateway_service_1.GatewayService) === "function" ? _a : Object, typeof (_b = typeof coinepy_service_1.CoinepyService !== "undefined" && coinepy_service_1.CoinepyService) === "function" ? _b : Object])
 ], GatewayController);
 exports.GatewayController = GatewayController;
 
@@ -88,6 +151,7 @@ const services_1 = __webpack_require__(/*! ./constants/services */ "./apps/gatew
 const typeorm_1 = __webpack_require__(/*! @nestjs/typeorm */ "@nestjs/typeorm");
 const entities_1 = __webpack_require__(/*! @app/common/entities */ "./libs/common/src/entities/index.ts");
 const gateway_repository_1 = __webpack_require__(/*! ./gateway.repository */ "./apps/gateway/src/gateway.repository.ts");
+const coinepy_service_1 = __webpack_require__(/*! ./coinepy.service */ "./apps/gateway/src/coinepy.service.ts");
 let GatewayModule = class GatewayModule {
 };
 GatewayModule = __decorate([
@@ -116,6 +180,7 @@ GatewayModule = __decorate([
         controllers: [gateway_controller_1.GatewayController],
         providers: [
             gateway_service_1.GatewayService,
+            coinepy_service_1.CoinepyService,
             { provide: "bscEndpoint", useValue: "https://bsc-dataseed.binance.org/" },
             { provide: "ethEndpoint", useValue: "https://mainnet.infura.io/v3/REPLACE_WITH_LOCAL_ID" },
         ],
@@ -198,7 +263,7 @@ let GatewayService = class GatewayService {
             await this.addTokens(request.token1, request.token1Decimal, reservereCreated.id);
             const token0Value = this.calculateWethBridgValues(reserve0, request.token0Decimal, reserve1, request.token1Decimal);
             let savedPrice = await this.savePrice(token0Value, reservereCreated.id);
-            return savedPrice;
+            return pariCreated;
         }
         catch (err) {
             throw err;
@@ -210,7 +275,7 @@ let GatewayService = class GatewayService {
             await queryRunner.startTransaction();
             const prepareObject = {
                 value,
-                reserve_id: reserveId,
+                reserve: reserveId,
             };
             const priceRepository = queryRunner.manager.getRepository(entities_1.Price);
             const newPrice = await priceRepository.save(prepareObject);
@@ -231,7 +296,7 @@ let GatewayService = class GatewayService {
             const prepareObject = {
                 tokenName,
                 decimal,
-                reserve_id: reserveId,
+                reserve: reserveId,
             };
             const tokenRepository = queryRunner.manager.getRepository(entities_1.Token);
             const newToken = await tokenRepository.save(prepareObject);
@@ -267,7 +332,7 @@ let GatewayService = class GatewayService {
             const prepareObject = {
                 reserve0,
                 reserve1,
-                pair_id: pairId,
+                pair: pairId,
             };
             const rerveRepository = queryRunner.manager.getRepository(entities_1.Reserve);
             const newReserve = await rerveRepository.save(prepareObject);
@@ -466,7 +531,7 @@ __decorate([
 ], Price.prototype, "reserve", void 0);
 __decorate([
     (0, typeorm_1.Column)(),
-    __metadata("design:type", Number)
+    __metadata("design:type", String)
 ], Price.prototype, "value", void 0);
 __decorate([
     (0, typeorm_1.Column)({ type: 'timestamp', default: () => 'CURRENT_TIMESTAMP' }),

@@ -11,7 +11,7 @@ export class Price {
   reserve: Reserve;
 
   @Column()
-  value: number;
+  value: string;
 
   @Column({ type: 'timestamp', default: () => 'CURRENT_TIMESTAMP' })
   date: Date;
