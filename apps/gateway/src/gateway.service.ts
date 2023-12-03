@@ -197,8 +197,8 @@ export class GatewayService {
 
   // Upodate reserve
   async updateReserve(
-    reserve0: number,
-    reserve1: number,
+    reserve0: string,
+    reserve1: string,
     pairId: number,
     reserveId: number
   ) {
@@ -211,7 +211,6 @@ export class GatewayService {
         where: { id: reserveId },
       });
 
-      console.log("existingReserve :===>", existingReserve)
       if (!existingReserve) throw new Error("Reserve Doesn not exit!");
 
       existingReserve.reserve0 = reserve0;

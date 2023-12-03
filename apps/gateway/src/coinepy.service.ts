@@ -14,6 +14,57 @@ export class CoinepyService {
     private readonly gatewayService: GatewayService
   ) {}
 
+  async getAllByTime(hour) {
+    const fiveHoursAgo = new Date();
+    fiveHoursAgo.setHours(fiveHoursAgo.getHours() - hour);
+
+    const pairs = await this.gatewayRepository
+      .createQueryBuilder("pair")
+      .leftJoinAndSelect("pair.reserves", "reserve")
+      .leftJoinAndSelect(
+        "reserve.prices",
+        "price",
+        "price.date >= :fiveHoursAgo",
+        { fiveHoursAgo }
+      )
+      .leftJoinAndSelect("reserve.tokens", "token")
+      .getMany();
+
+    return pairs;
+  }
+
+  async getAllByTimeAndToken(hour, token) {
+    const fiveHoursAgo = new Date();
+    fiveHoursAgo.setHours(fiveHoursAgo.getHours() - hour);
+
+    console.log("====> :", token);
+
+    const pairs = await this.gatewayRepository
+      .createQueryBuilder("pair")
+      .leftJoinAndSelect("pair.reserves", "reserve")
+      .leftJoinAndSelect(
+        "reserve.prices",
+        "price",
+        "price.date >= :fiveHoursAgo",
+        { fiveHoursAgo }
+      )
+      .leftJoinAndSelect(
+        "reserve.tokens",
+        "token",
+        "token.tokenName = :token",
+        { token }
+      )
+      .getMany();
+
+      if (pairs[0].reserves[0].tokens.lenght > 0)
+        return pairs;
+      return {
+        code: 200,
+        data: null,
+        msg: `Token ${token} not found.`
+      }
+  }
+
   async getAll() {
     const pairs = await this.gatewayRepository
       .createQueryBuilder("pair")
@@ -59,6 +110,6 @@ export class CoinepyService {
       );
     });
 
-    return {code: 200, msg: "Price has been updated"};
+    return { code: 200, msg: "Price has been updatedw" };
   }
 }

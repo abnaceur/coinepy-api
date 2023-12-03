@@ -36,6 +36,35 @@ let CoinepyService = class CoinepyService {
         this.gatewayRepository = gatewayRepository;
         this.gatewayService = gatewayService;
     }
+    async getAllByTime(hour) {
+        const fiveHoursAgo = new Date();
+        fiveHoursAgo.setHours(fiveHoursAgo.getHours() - hour);
+        const pairs = await this.gatewayRepository
+            .createQueryBuilder("pair")
+            .leftJoinAndSelect("pair.reserves", "reserve")
+            .leftJoinAndSelect("reserve.prices", "price", "price.date >= :fiveHoursAgo", { fiveHoursAgo })
+            .leftJoinAndSelect("reserve.tokens", "token")
+            .getMany();
+        return pairs;
+    }
+    async getAllByTimeAndToken(hour, token) {
+        const fiveHoursAgo = new Date();
+        fiveHoursAgo.setHours(fiveHoursAgo.getHours() - hour);
+        console.log("====> :", token);
+        const pairs = await this.gatewayRepository
+            .createQueryBuilder("pair")
+            .leftJoinAndSelect("pair.reserves", "reserve")
+            .leftJoinAndSelect("reserve.prices", "price", "price.date >= :fiveHoursAgo", { fiveHoursAgo })
+            .leftJoinAndSelect("reserve.tokens", "token", "token.tokenName = :token", { token })
+            .getMany();
+        if (pairs[0].reserves[0].tokens.lenght > 0)
+            return pairs;
+        return {
+            code: 200,
+            data: null,
+            msg: `Token ${token} not found.`
+        };
+    }
     async getAll() {
         const pairs = await this.gatewayRepository
             .createQueryBuilder("pair")
@@ -54,7 +83,7 @@ let CoinepyService = class CoinepyService {
             await this.gatewayService.updateReserve(reserve0, reserve1, pairToken.id, pairToken.reserves[0].id);
             await this.gatewayService.savePrice(token0Value, pairToken.reserves[0].id);
         });
-        return { code: 200, msg: "Price has been updated" };
+        return { code: 200, msg: "Price has been updatedw" };
     }
 };
 CoinepyService = __decorate([
@@ -120,6 +149,12 @@ let GatewayController = class GatewayController {
     async getCoinListCalculation() {
         return this.coinepyService.calculatePrice();
     }
+    async getCoinListByHour(request) {
+        return this.coinepyService.getAllByTime(request.hour);
+    }
+    async getCoinListByHourToken(request) {
+        return this.coinepyService.getAllByTimeAndToken(request.hour, request.token);
+    }
 };
 __decorate([
     (0, common_1.Post)("add"),
@@ -140,6 +175,20 @@ __decorate([
     __metadata("design:paramtypes", []),
     __metadata("design:returntype", Promise)
 ], GatewayController.prototype, "getCoinListCalculation", null);
+__decorate([
+    (0, common_1.Post)("hour"),
+    __param(0, (0, common_1.Body)()),
+    __metadata("design:type", Function),
+    __metadata("design:paramtypes", [Object]),
+    __metadata("design:returntype", Promise)
+], GatewayController.prototype, "getCoinListByHour", null);
+__decorate([
+    (0, common_1.Post)("hour/token"),
+    __param(0, (0, common_1.Body)()),
+    __metadata("design:type", Function),
+    __metadata("design:paramtypes", [Object]),
+    __metadata("design:returntype", Promise)
+], GatewayController.prototype, "getCoinListByHourToken", null);
 GatewayController = __decorate([
     (0, common_1.Controller)("coinepy"),
     __metadata("design:paramtypes", [typeof (_a = typeof gateway_service_1.GatewayService !== "undefined" && gateway_service_1.GatewayService) === "function" ? _a : Object, typeof (_b = typeof coinepy_service_1.CoinepyService !== "undefined" && coinepy_service_1.CoinepyService) === "function" ? _b : Object])
@@ -374,7 +423,6 @@ let GatewayService = class GatewayService {
             let existingReserve = await this.reserveRepository.findOne({
                 where: { id: reserveId },
             });
-            console.log("existingReserve :===>", existingReserve);
             if (!existingReserve)
                 throw new Error("Reserve Doesn not exit!");
             existingReserve.reserve0 = reserve0;

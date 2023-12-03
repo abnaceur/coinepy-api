@@ -9,8 +9,7 @@ export class GatewayController {
   constructor(
     private readonly gatewayService: GatewayService,
     private readonly coinepyService: CoinepyService
-    ) {}
-
+  ) {}
 
   @Post("add")
   async addNewCoin(@Body() request: any) {
@@ -27,4 +26,13 @@ export class GatewayController {
     return this.coinepyService.calculatePrice();
   }
 
+  @Post("hour")
+  async getCoinListByHour(@Body() request: any) {
+    return this.coinepyService.getAllByTime(request.hour);
+  }
+
+  @Post("hour/token")
+  async getCoinListByHourToken(@Body() request: any) {
+    return this.coinepyService.getAllByTimeAndToken(request.hour, request.token);
+  }
 }
