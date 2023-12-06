@@ -21,7 +21,8 @@ var __metadata = (this && this.__metadata) || function (k, v) {
 var __param = (this && this.__param) || function (paramIndex, decorator) {
     return function (target, key) { decorator(target, key, paramIndex); }
 };
-var _a, _b, _c;
+var CoinepyService_1;
+var _a, _b, _c, _d;
 Object.defineProperty(exports, "__esModule", ({ value: true }));
 exports.CoinepyService = void 0;
 const common_1 = __webpack_require__(/*! @nestjs/common */ "@nestjs/common");
@@ -30,11 +31,16 @@ const gateway_repository_1 = __webpack_require__(/*! ./gateway.repository */ "./
 const entities_1 = __webpack_require__(/*! @app/common/entities */ "./libs/common/src/entities/index.ts");
 const typeorm_2 = __webpack_require__(/*! typeorm */ "typeorm");
 const gateway_service_1 = __webpack_require__(/*! ./gateway.service */ "./apps/gateway/src/gateway.service.ts");
-let CoinepyService = class CoinepyService {
-    constructor(datasource, gatewayRepository, gatewayService) {
+const schedule_1 = __webpack_require__(/*! @nestjs/schedule */ "@nestjs/schedule");
+const mailing_service_1 = __webpack_require__(/*! ./mailing/mailing.service */ "./apps/gateway/src/mailing/mailing.service.ts");
+let CoinepyService = CoinepyService_1 = class CoinepyService {
+    constructor(datasource, gatewayRepository, mailingService, gatewayService) {
         this.datasource = datasource;
         this.gatewayRepository = gatewayRepository;
+        this.mailingService = mailingService;
         this.gatewayService = gatewayService;
+        this.logger = new common_1.Logger(CoinepyService_1.name);
+        this.checker = 1;
     }
     async getAllByTime(hour) {
         const fiveHoursAgo = new Date();
@@ -47,22 +53,33 @@ let CoinepyService = class CoinepyService {
             .getMany();
         return pairs;
     }
+    calculateGrowthPercentage(prices) {
+        if (prices.length < 2) {
+            return 0;
+        }
+        const initialPrice = parseFloat(prices[0].value);
+        const finalPrice = parseFloat(prices[prices.length - 1].value);
+        const percentageChange = ((finalPrice - initialPrice) / initialPrice) * 100;
+        return percentageChange;
+    }
     async getAllByTimeAndToken(hour, token) {
         const fiveHoursAgo = new Date();
         fiveHoursAgo.setHours(fiveHoursAgo.getHours() - hour);
-        console.log("====> :", token);
         const pairs = await this.gatewayRepository
             .createQueryBuilder("pair")
             .leftJoinAndSelect("pair.reserves", "reserve")
             .leftJoinAndSelect("reserve.prices", "price", "price.date >= :fiveHoursAgo", { fiveHoursAgo })
             .leftJoinAndSelect("reserve.tokens", "token", "token.tokenName = :token", { token })
             .getMany();
-        if (pairs[0].reserves[0].tokens.lenght > 0)
+        if (pairs[0].reserves[0].tokens.length > 0) {
+            const growthPercentage = this.calculateGrowthPercentage(pairs[0].reserves[0].prices);
+            pairs[0].reserves[0].growthPercentage = growthPercentage;
             return pairs;
+        }
         return {
             code: 200,
             data: null,
-            msg: `Token ${token} not found.`
+            msg: `Token ${token} not found.`,
         };
     }
     async getAll() {
@@ -78,18 +95,67 @@ let CoinepyService = class CoinepyService {
         let pairsList = await this.getAll();
         let savedPrice;
         pairsList.forEach(async (pairToken) => {
-            const { reserve0, reserve1 } = await this.gatewayService.getPairReserves(pairToken);
-            const token0Value = this.gatewayService.calculateWethBridgValues(reserve0, pairToken.reserves[0].tokens[0].decimal, reserve1, pairToken.reserves[0].tokens[1].decimal);
-            await this.gatewayService.updateReserve(reserve0, reserve1, pairToken.id, pairToken.reserves[0].id);
-            await this.gatewayService.savePrice(token0Value, pairToken.reserves[0].id);
+            let reserve0, reserve1 = null;
+            let results = await this.gatewayService.getPairReserves(pairToken);
+            if (results) {
+                reserve0 = results.reserve0;
+                reserve1 = results.reserve1;
+                const token0Value = this.gatewayService.calculateWethBridgValues(reserve0, pairToken.reserves[0].tokens[0].decimal, reserve1, pairToken.reserves[0].tokens[1].decimal);
+                await this.gatewayService.updateReserve(reserve0, reserve1, pairToken.id, pairToken.reserves[0].id);
+                await this.gatewayService.savePrice(token0Value, pairToken.reserves[0].id);
+            }
         });
         return { code: 200, msg: "Price has been updatedw" };
     }
+    async checkGrowthNotifictaion() {
+        let tokensPOriceBytime = await this.getAllByTime(2);
+        let growth = 0;
+        if (tokensPOriceBytime.length > 0) {
+            tokensPOriceBytime.forEach(async (pair) => {
+                if (pair.reserves.length > 0 && pair.reserves[0].prices) {
+                    growth = this.calculateGrowthPercentage(pair.reserves[0].prices);
+                    let msgEmail = {
+                        to: "demo@example.invalid",
+                        subject: "COINEPY BUMP DETECTED",
+                        text: `Growth for token ${pair.reserves[0].tokens[0].tokenName} /
+            ${pair.reserves[0].tokens[1].tokenName} is ${growth} is ${growth}`,
+                        from: "demo@example.invalid",
+                        template: "./send-email",
+                        context: {
+                            subject: "COINEPY BUMP DETECTED",
+                            title: "COINEPY | YOU WAY TO GROWTH",
+                            text: `Growth for token ${pair.reserves[0].tokens[0].tokenName} /
+              ${pair.reserves[0].tokens[1].tokenName} in the last 5 hours is ${growth}`,
+                        },
+                    };
+                    if (this.checker == 1)
+                        this.mailingService.sendEmail(msgEmail);
+                    this.checker = 0;
+                    this.logger.log(`Growth for token ${pair.reserves[0].tokens[0].tokenName} /
+            ${pair.reserves[0].tokens[1].tokenName} is ${growth}`);
+                }
+                else
+                    this.logger.log("Error while retreiving price", pair);
+            });
+        }
+    }
+    async handleCron() {
+        this.logger.log("Cron job is running... a new coin price calculation will be executed");
+        await this.calculatePrice();
+        await this.checkGrowthNotifictaion();
+        this.logger.log("Cron job finished task... a new coin price calculation has been executed");
+    }
 };
-CoinepyService = __decorate([
+__decorate([
+    (0, schedule_1.Cron)("* * * * * *"),
+    __metadata("design:type", Function),
+    __metadata("design:paramtypes", []),
+    __metadata("design:returntype", Promise)
+], CoinepyService.prototype, "handleCron", null);
+CoinepyService = CoinepyService_1 = __decorate([
     (0, common_1.Injectable)(),
     __param(1, (0, typeorm_1.InjectRepository)(entities_1.Pair)),
-    __metadata("design:paramtypes", [typeof (_a = typeof typeorm_2.DataSource !== "undefined" && typeorm_2.DataSource) === "function" ? _a : Object, typeof (_b = typeof gateway_repository_1.GatewayRepository !== "undefined" && gateway_repository_1.GatewayRepository) === "function" ? _b : Object, typeof (_c = typeof gateway_service_1.GatewayService !== "undefined" && gateway_service_1.GatewayService) === "function" ? _c : Object])
+    __metadata("design:paramtypes", [typeof (_a = typeof typeorm_2.DataSource !== "undefined" && typeorm_2.DataSource) === "function" ? _a : Object, typeof (_b = typeof gateway_repository_1.GatewayRepository !== "undefined" && gateway_repository_1.GatewayRepository) === "function" ? _b : Object, typeof (_c = typeof mailing_service_1.MailingService !== "undefined" && mailing_service_1.MailingService) === "function" ? _c : Object, typeof (_d = typeof gateway_service_1.GatewayService !== "undefined" && gateway_service_1.GatewayService) === "function" ? _d : Object])
 ], CoinepyService);
 exports.CoinepyService = CoinepyService;
 
@@ -223,11 +289,15 @@ const typeorm_1 = __webpack_require__(/*! @nestjs/typeorm */ "@nestjs/typeorm");
 const entities_1 = __webpack_require__(/*! @app/common/entities */ "./libs/common/src/entities/index.ts");
 const gateway_repository_1 = __webpack_require__(/*! ./gateway.repository */ "./apps/gateway/src/gateway.repository.ts");
 const coinepy_service_1 = __webpack_require__(/*! ./coinepy.service */ "./apps/gateway/src/coinepy.service.ts");
+const schedule_1 = __webpack_require__(/*! @nestjs/schedule */ "@nestjs/schedule");
+const mailing_module_1 = __webpack_require__(/*! ./mailing/mailing.module */ "./apps/gateway/src/mailing/mailing.module.ts");
+const mailing_service_1 = __webpack_require__(/*! ./mailing/mailing.service */ "./apps/gateway/src/mailing/mailing.service.ts");
 let GatewayModule = class GatewayModule {
 };
 GatewayModule = __decorate([
     (0, common_1.Module)({
         imports: [
+            schedule_1.ScheduleModule.forRoot(),
             typeorm_1.TypeOrmModule.forFeature([entities_1.Pair, gateway_repository_1.GatewayRepository]),
             config_1.ConfigModule.forRoot({
                 isGlobal: true,
@@ -247,13 +317,18 @@ GatewayModule = __decorate([
                 synchronize: true,
             }),
             typeorm_1.TypeOrmModule.forFeature([entities_1.Pair, entities_1.Price, entities_1.Reserve, entities_1.Token]),
+            mailing_module_1.MailingModule,
         ],
         controllers: [gateway_controller_1.GatewayController],
         providers: [
             gateway_service_1.GatewayService,
+            mailing_service_1.MailingService,
             coinepy_service_1.CoinepyService,
             { provide: "bscEndpoint", useValue: "https://bsc-dataseed.binance.org/" },
-            { provide: "ethEndpoint", useValue: "https://mainnet.infura.io/v3/REPLACE_WITH_LOCAL_ID" },
+            {
+                provide: "ethEndpoint",
+                useValue: "https://mainnet.infura.io/v3/REPLACE_WITH_LOCAL_ID",
+            },
         ],
     })
 ], GatewayModule);
@@ -298,6 +373,7 @@ var __metadata = (this && this.__metadata) || function (k, v) {
 var __param = (this && this.__param) || function (paramIndex, decorator) {
     return function (target, key) { decorator(target, key, paramIndex); }
 };
+var GatewayService_1;
 var _a, _b, _c;
 Object.defineProperty(exports, "__esModule", ({ value: true }));
 exports.GatewayService = void 0;
@@ -307,13 +383,14 @@ const gateway_repository_1 = __webpack_require__(/*! ./gateway.repository */ "./
 const entities_1 = __webpack_require__(/*! @app/common/entities */ "./libs/common/src/entities/index.ts");
 const typeorm_2 = __webpack_require__(/*! typeorm */ "typeorm");
 const web3_1 = __webpack_require__(/*! web3 */ "web3");
-let GatewayService = class GatewayService {
+let GatewayService = GatewayService_1 = class GatewayService {
     constructor(datasource, gatewayRepository, bscEndpoint, ethEndpoint, reserveRepository) {
         this.datasource = datasource;
         this.gatewayRepository = gatewayRepository;
         this.bscEndpoint = bscEndpoint;
         this.ethEndpoint = ethEndpoint;
         this.reserveRepository = reserveRepository;
+        this.logger = new common_1.Logger(GatewayService_1.name);
         this.bscEndpoint = `https://bsc-dataseed.binance.org/`;
         this.ethEndpoint = `https://mainnet.infura.io/v3/REPLACE_WITH_LOCAL_ID`;
     }
@@ -436,7 +513,7 @@ let GatewayService = class GatewayService {
         }
     }
     initProvider(blockchain) {
-        this.web3 = new web3_1.default(blockchain === "ETH" ? this.ethEndpoint : this.ethEndpoint);
+        this.web3 = new web3_1.default(blockchain === "ETH" ? this.ethEndpoint : this.bscEndpoint);
     }
     initContract({ contractABI, pairAddress }) {
         this.contract = new this.web3.eth.Contract(JSON.parse(contractABI), pairAddress);
@@ -447,16 +524,16 @@ let GatewayService = class GatewayService {
             this.initContract(request);
             let reserves = await this.contract.methods.getReserves().call();
             return {
-                reserve0: reserves._reserve0.toString(),
-                reserve1: reserves._reserve1.toString(),
+                reserve0: reserves._reserve0 ? reserves._reserve0.toString() : null,
+                reserve1: reserves._reserve1 ? reserves._reserve1.toString() : null,
             };
         }
         catch (e) {
-            throw e;
+            this.logger.log("Error getPairReserves", e);
         }
     }
 };
-GatewayService = __decorate([
+GatewayService = GatewayService_1 = __decorate([
     (0, common_1.Injectable)(),
     __param(1, (0, typeorm_1.InjectRepository)(entities_1.Pair)),
     __param(2, (0, common_1.Inject)("bscEndpoint")),
@@ -465,6 +542,202 @@ GatewayService = __decorate([
     __metadata("design:paramtypes", [typeof (_a = typeof typeorm_2.DataSource !== "undefined" && typeorm_2.DataSource) === "function" ? _a : Object, typeof (_b = typeof gateway_repository_1.GatewayRepository !== "undefined" && gateway_repository_1.GatewayRepository) === "function" ? _b : Object, String, String, typeof (_c = typeof typeorm_2.Repository !== "undefined" && typeorm_2.Repository) === "function" ? _c : Object])
 ], GatewayService);
 exports.GatewayService = GatewayService;
+
+
+/***/ }),
+
+/***/ "./apps/gateway/src/mailing/config/app.config.ts":
+/*!*******************************************************!*\
+  !*** ./apps/gateway/src/mailing/config/app.config.ts ***!
+  \*******************************************************/
+/***/ ((__unused_webpack_module, exports, __webpack_require__) => {
+
+
+Object.defineProperty(exports, "__esModule", ({ value: true }));
+const config_1 = __webpack_require__(/*! @nestjs/config */ "@nestjs/config");
+exports["default"] = (0, config_1.registerAs)('app', () => ({
+    nodeEnv: process.env.NODE_ENV,
+    name: process.env.APP_NAME,
+    workingDirectory: process.env.PWD || process.cwd(),
+    port: parseInt(process.env.APP_PORT || process.env.PORT, 10) || 3000,
+    apiPrefix: process.env.API_PREFIX || 'api',
+}));
+
+
+/***/ }),
+
+/***/ "./apps/gateway/src/mailing/config/mail-config.service.ts":
+/*!****************************************************************!*\
+  !*** ./apps/gateway/src/mailing/config/mail-config.service.ts ***!
+  \****************************************************************/
+/***/ (function(__unused_webpack_module, exports, __webpack_require__) {
+
+
+var __decorate = (this && this.__decorate) || function (decorators, target, key, desc) {
+    var c = arguments.length, r = c < 3 ? target : desc === null ? desc = Object.getOwnPropertyDescriptor(target, key) : desc, d;
+    if (typeof Reflect === "object" && typeof Reflect.decorate === "function") r = Reflect.decorate(decorators, target, key, desc);
+    else for (var i = decorators.length - 1; i >= 0; i--) if (d = decorators[i]) r = (c < 3 ? d(r) : c > 3 ? d(target, key, r) : d(target, key)) || r;
+    return c > 3 && r && Object.defineProperty(target, key, r), r;
+};
+var __metadata = (this && this.__metadata) || function (k, v) {
+    if (typeof Reflect === "object" && typeof Reflect.metadata === "function") return Reflect.metadata(k, v);
+};
+var _a;
+Object.defineProperty(exports, "__esModule", ({ value: true }));
+exports.MailConfigService = void 0;
+const path = __webpack_require__(/*! path */ "path");
+const common_1 = __webpack_require__(/*! @nestjs/common */ "@nestjs/common");
+const config_1 = __webpack_require__(/*! @nestjs/config */ "@nestjs/config");
+const handlebars_adapter_1 = __webpack_require__(/*! @nestjs-modules/mailer/dist/adapters/handlebars.adapter */ "@nestjs-modules/mailer/dist/adapters/handlebars.adapter");
+let MailConfigService = class MailConfigService {
+    constructor(configService) {
+        this.configService = configService;
+    }
+    createMailerOptions() {
+        return {
+            transport: {
+                host: "send.one.com",
+                port: 465,
+                auth: {
+                    user: "demo@example.invalid",
+                    pass: "REPLACE_LOCALLY",
+                },
+            },
+            template: {
+                dir: path.join(process.env.PWD, 'apps/mailing/src/mail-templates'),
+                adapter: new handlebars_adapter_1.HandlebarsAdapter(),
+                options: {
+                    partials: {
+                        dir: path.join(process.env.PWD, 'apps/mailing/src/mail-templates'),
+                        options: {
+                            strict: true,
+                        },
+                    },
+                },
+            },
+        };
+    }
+};
+MailConfigService = __decorate([
+    (0, common_1.Injectable)(),
+    __metadata("design:paramtypes", [typeof (_a = typeof config_1.ConfigService !== "undefined" && config_1.ConfigService) === "function" ? _a : Object])
+], MailConfigService);
+exports.MailConfigService = MailConfigService;
+
+
+/***/ }),
+
+/***/ "./apps/gateway/src/mailing/config/mail.config.ts":
+/*!********************************************************!*\
+  !*** ./apps/gateway/src/mailing/config/mail.config.ts ***!
+  \********************************************************/
+/***/ ((__unused_webpack_module, exports, __webpack_require__) => {
+
+
+Object.defineProperty(exports, "__esModule", ({ value: true }));
+const config_1 = __webpack_require__(/*! @nestjs/config */ "@nestjs/config");
+exports["default"] = (0, config_1.registerAs)('mail', () => ({
+    port: parseInt(process.env.MAIL_PORT, 10),
+    host: process.env.MAIL_HOST,
+    user: process.env.MAIL_USER,
+    password: process.env.MAIL_PASSWORD,
+    defaultEmail: process.env.MAIL_DEFAULT_EMAIL,
+    defaultName: process.env.MAIL_DEFAULT_NAME,
+    ignoreTLS: process.env.MAIL_IGNORE_TLS === 'true',
+    secure: process.env.MAIL_SECURE === 'true',
+    requireTLS: process.env.MAIL_REQUIRE_TLS === 'true',
+}));
+
+
+/***/ }),
+
+/***/ "./apps/gateway/src/mailing/mailing.module.ts":
+/*!****************************************************!*\
+  !*** ./apps/gateway/src/mailing/mailing.module.ts ***!
+  \****************************************************/
+/***/ (function(__unused_webpack_module, exports, __webpack_require__) {
+
+
+var __decorate = (this && this.__decorate) || function (decorators, target, key, desc) {
+    var c = arguments.length, r = c < 3 ? target : desc === null ? desc = Object.getOwnPropertyDescriptor(target, key) : desc, d;
+    if (typeof Reflect === "object" && typeof Reflect.decorate === "function") r = Reflect.decorate(decorators, target, key, desc);
+    else for (var i = decorators.length - 1; i >= 0; i--) if (d = decorators[i]) r = (c < 3 ? d(r) : c > 3 ? d(target, key, r) : d(target, key)) || r;
+    return c > 3 && r && Object.defineProperty(target, key, r), r;
+};
+Object.defineProperty(exports, "__esModule", ({ value: true }));
+exports.MailingModule = void 0;
+const common_1 = __webpack_require__(/*! @nestjs/common */ "@nestjs/common");
+const mailing_service_1 = __webpack_require__(/*! ./mailing.service */ "./apps/gateway/src/mailing/mailing.service.ts");
+const config_1 = __webpack_require__(/*! @nestjs/config */ "@nestjs/config");
+const common_2 = __webpack_require__(/*! @app/common */ "./libs/common/src/index.ts");
+const app_config_1 = __webpack_require__(/*! ./config/app.config */ "./apps/gateway/src/mailing/config/app.config.ts");
+const mail_config_1 = __webpack_require__(/*! ./config/mail.config */ "./apps/gateway/src/mailing/config/mail.config.ts");
+const mailer_1 = __webpack_require__(/*! @nestjs-modules/mailer */ "@nestjs-modules/mailer");
+const mail_config_service_1 = __webpack_require__(/*! ./config/mail-config.service */ "./apps/gateway/src/mailing/config/mail-config.service.ts");
+let MailingModule = class MailingModule {
+};
+MailingModule = __decorate([
+    (0, common_1.Module)({
+        imports: [
+            config_1.ConfigModule.forRoot({
+                isGlobal: true,
+                load: [
+                    app_config_1.default,
+                    mail_config_1.default,
+                ],
+                envFilePath: ['.env'],
+            }),
+            mailer_1.MailerModule.forRootAsync({
+                useClass: mail_config_service_1.MailConfigService,
+            }),
+            common_2.RmqModule
+        ],
+        controllers: [],
+        providers: [mailing_service_1.MailingService],
+    })
+], MailingModule);
+exports.MailingModule = MailingModule;
+
+
+/***/ }),
+
+/***/ "./apps/gateway/src/mailing/mailing.service.ts":
+/*!*****************************************************!*\
+  !*** ./apps/gateway/src/mailing/mailing.service.ts ***!
+  \*****************************************************/
+/***/ (function(__unused_webpack_module, exports, __webpack_require__) {
+
+
+var __decorate = (this && this.__decorate) || function (decorators, target, key, desc) {
+    var c = arguments.length, r = c < 3 ? target : desc === null ? desc = Object.getOwnPropertyDescriptor(target, key) : desc, d;
+    if (typeof Reflect === "object" && typeof Reflect.decorate === "function") r = Reflect.decorate(decorators, target, key, desc);
+    else for (var i = decorators.length - 1; i >= 0; i--) if (d = decorators[i]) r = (c < 3 ? d(r) : c > 3 ? d(target, key, r) : d(target, key)) || r;
+    return c > 3 && r && Object.defineProperty(target, key, r), r;
+};
+var __metadata = (this && this.__metadata) || function (k, v) {
+    if (typeof Reflect === "object" && typeof Reflect.metadata === "function") return Reflect.metadata(k, v);
+};
+var MailingService_1;
+var _a;
+Object.defineProperty(exports, "__esModule", ({ value: true }));
+exports.MailingService = void 0;
+const common_1 = __webpack_require__(/*! @nestjs/common */ "@nestjs/common");
+const mailer_1 = __webpack_require__(/*! @nestjs-modules/mailer */ "@nestjs-modules/mailer");
+let MailingService = MailingService_1 = class MailingService {
+    constructor(mailerService) {
+        this.mailerService = mailerService;
+        this.logger = new common_1.Logger(MailingService_1.name);
+    }
+    async sendEmail(mailData) {
+        this.logger.log("Mailing data...", mailData);
+        await this.mailerService.sendMail(mailData);
+    }
+};
+MailingService = MailingService_1 = __decorate([
+    (0, common_1.Injectable)(),
+    __metadata("design:paramtypes", [typeof (_a = typeof mailer_1.MailerService !== "undefined" && mailer_1.MailerService) === "function" ? _a : Object])
+], MailingService);
+exports.MailingService = MailingService;
 
 
 /***/ }),
@@ -885,6 +1158,26 @@ exports.RmqService = RmqService;
 
 /***/ }),
 
+/***/ "@nestjs-modules/mailer":
+/*!*****************************************!*\
+  !*** external "@nestjs-modules/mailer" ***!
+  \*****************************************/
+/***/ ((module) => {
+
+module.exports = require("@nestjs-modules/mailer");
+
+/***/ }),
+
+/***/ "@nestjs-modules/mailer/dist/adapters/handlebars.adapter":
+/*!**************************************************************************!*\
+  !*** external "@nestjs-modules/mailer/dist/adapters/handlebars.adapter" ***!
+  \**************************************************************************/
+/***/ ((module) => {
+
+module.exports = require("@nestjs-modules/mailer/dist/adapters/handlebars.adapter");
+
+/***/ }),
+
 /***/ "@nestjs/common":
 /*!*********************************!*\
   !*** external "@nestjs/common" ***!
@@ -925,6 +1218,16 @@ module.exports = require("@nestjs/microservices");
 
 /***/ }),
 
+/***/ "@nestjs/schedule":
+/*!***********************************!*\
+  !*** external "@nestjs/schedule" ***!
+  \***********************************/
+/***/ ((module) => {
+
+module.exports = require("@nestjs/schedule");
+
+/***/ }),
+
 /***/ "@nestjs/typeorm":
 /*!**********************************!*\
   !*** external "@nestjs/typeorm" ***!
@@ -952,6 +1255,16 @@ module.exports = require("typeorm");
 /***/ ((module) => {
 
 module.exports = require("web3");
+
+/***/ }),
+
+/***/ "path":
+/*!***********************!*\
+  !*** external "path" ***!
+  \***********************/
+/***/ ((module) => {
+
+module.exports = require("path");
 
 /***/ })
 

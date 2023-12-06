@@ -19,8 +19,8 @@ async function getAllPairs() {
     const allPairsLength = await pancakeFactoryContract.methods.allPairsLength().call();
 
     // Fetch the addresses of all pairs
-    const startingIndex = 1001;
-    const numberOfPairs = 2000;
+    const startingIndex = 2001;
+    const numberOfPairs = 3000;
     
     const pairAddresses = await Promise.all(
       Array.from({ length: numberOfPairs }, (_, index) =>

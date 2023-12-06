@@ -8,9 +8,13 @@ import { TypeOrmModule } from "@nestjs/typeorm";
 import { Price, Pair, Reserve, Token } from "@app/common/entities";
 import { GatewayRepository } from "./gateway.repository";
 import { CoinepyService } from "./coinepy.service";
+import { ScheduleModule } from "@nestjs/schedule";
+import { MailingModule } from "./mailing/mailing.module";
+import { MailingService } from "./mailing/mailing.service";
 
 @Module({
   imports: [
+    ScheduleModule.forRoot(),
     TypeOrmModule.forFeature([Pair, GatewayRepository]),
     ConfigModule.forRoot({
       isGlobal: true,
@@ -30,13 +34,18 @@ import { CoinepyService } from "./coinepy.service";
       synchronize: true,
     }),
     TypeOrmModule.forFeature([Pair, Price, Reserve, Token]),
+    MailingModule,
   ],
   controllers: [GatewayController],
   providers: [
     GatewayService,
+    MailingService,
     CoinepyService,
     { provide: "bscEndpoint", useValue: "https://bsc-dataseed.binance.org/" },
-    { provide: "ethEndpoint", useValue: "https://mainnet.infura.io/v3/REPLACE_WITH_LOCAL_ID" },
+    {
+      provide: "ethEndpoint",
+      useValue: "https://mainnet.infura.io/v3/REPLACE_WITH_LOCAL_ID",
+    },
   ],
 })
 export class GatewayModule {}

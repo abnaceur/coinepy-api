@@ -1,4 +1,4 @@
-import { Injectable, Inject } from "@nestjs/common";
+import { Injectable, Inject, Logger } from "@nestjs/common";
 import { InjectRepository } from "@nestjs/typeorm";
 import { GatewayRepository } from "./gateway.repository";
 import { Pair, Price, Reserve, Token } from "@app/common/entities";
@@ -10,6 +10,8 @@ import Web3 from "web3";
 export class GatewayService {
   private web3: Web3;
   private contract;
+  private readonly logger = new Logger(GatewayService.name);
+
 
   constructor(
     private readonly datasource: DataSource,
@@ -229,7 +231,7 @@ export class GatewayService {
 
   initProvider(blockchain) {
     this.web3 = new Web3(
-      blockchain === "ETH" ? this.ethEndpoint : this.ethEndpoint
+      blockchain === "ETH" ? this.ethEndpoint : this.bscEndpoint
     );
   }
 
@@ -247,11 +249,12 @@ export class GatewayService {
       let reserves: any = await this.contract.methods.getReserves().call();
 
       return {
-        reserve0: reserves._reserve0.toString(),
-        reserve1: reserves._reserve1.toString(),
+        reserve0: reserves._reserve0 ? reserves._reserve0.toString() : null,
+        reserve1: reserves._reserve1 ? reserves._reserve1.toString() : null,
       }; // Return the reserves or handle it as needed
     } catch (e) {
-      throw e;
+      this.logger.log("Error getPairReserves", e)
+      // throw e;
     }
   }
 }
