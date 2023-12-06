@@ -1,0 +1,902 @@
+[
+  {
+    "pairAddress": "0x804678fa97d91B974ec2af3c843270886528a9E6",
+    "contractABI": "[{\"inputs\":[],\"payable\":false,\"stateMutability\":\"nonpayable\",\"type\":\"constructor\"}, ...]",
+    "token0": "Cake",
+    "token0Decimal": "18",
+    "token1": "BUSD",
+    "token1Decimal": "18",
+    "blockchain": "BSC"
+  },
+  {
+    "pairAddress": "0x0eD7e52944161450477ee417DE9Cd3a859b14fD0",
+    "contractABI": "[{\"inputs\":[],\"payable\":false,\"stateMutability\":\"nonpayable\",\"type\":\"constructor\"}, ...]",
+    "token0": "Cake",
+    "token0Decimal": "18",
+    "token1": "WBNB",
+    "token1Decimal": "18",
+    "blockchain": "BSC"
+  },
+  {
+    "pairAddress": "0x58F876857a02D6762E0101bb5C46A8c1ED44Dc16",
+    "contractABI": "[{\"inputs\":[],\"payable\":false,\"stateMutability\":\"nonpayable\",\"type\":\"constructor\"}, ...]",
+    "token0": "WBNB",
+    "token0Decimal": "18",
+    "token1": "BUSD",
+    "token1Decimal": "18",
+    "blockchain": "BSC"
+  },
+  {
+    "pairAddress": "0x28415ff2C35b65B9E5c7de82126b4015ab9d031F",
+    "contractABI": "[{\"inputs\":[],\"payable\":false,\"stateMutability\":\"nonpayable\",\"type\":\"constructor\"}, ...]",
+    "token0": "ADA",
+    "token0Decimal": "18",
+    "token1": "WBNB",
+    "token1Decimal": "18",
+    "blockchain": "BSC"
+  },
+  {
+    "pairAddress": "0x168B273278F3A8d302De5E879aA30690B7E6c28f",
+    "contractABI": "[{\"inputs\":[],\"payable\":false,\"stateMutability\":\"nonpayable\",\"type\":\"constructor\"}, ...]",
+    "token0": "BAND",
+    "token0Decimal": "18",
+    "token1": "WBNB",
+    "token1Decimal": "18",
+    "blockchain": "BSC"
+  },
+  {
+    "pairAddress": "0xDd5bAd8f8b360d76d12FdA230F8BAF42fe0022CF",
+    "contractABI": "[{\"inputs\":[],\"payable\":false,\"stateMutability\":\"nonpayable\",\"type\":\"constructor\"}, ...]",
+    "token0": "DOT",
+    "token0Decimal": "18",
+    "token1": "WBNB",
+    "token1Decimal": "18",
+    "blockchain": "BSC"
+  },
+  {
+    "pairAddress": "0xB6e34b5C65Eda51bb1BD4ea5F79d385Fb94b9504",
+    "contractABI": "[{\"inputs\":[],\"payable\":false,\"stateMutability\":\"nonpayable\",\"type\":\"constructor\"}, ...]",
+    "token0": "EOS",
+    "token0Decimal": "18",
+    "token1": "WBNB",
+    "token1Decimal": "18",
+    "blockchain": "BSC"
+  },
+  {
+    "pairAddress": "0x824eb9faDFb377394430d2744fa7C42916DE3eCe",
+    "contractABI": "[{\"inputs\":[],\"payable\":false,\"stateMutability\":\"nonpayable\",\"type\":\"constructor\"}, ...]",
+    "token0": "WBNB",
+    "token0Decimal": "18",
+    "token1": "LINK",
+    "token1Decimal": "18",
+    "blockchain": "BSC"
+  },
+  {
+    "pairAddress": "0x7EFaEf62fDdCCa950418312c6C91Aef321375A00",
+    "contractABI": "[{\"inputs\":[],\"payable\":false,\"stateMutability\":\"nonpayable\",\"type\":\"constructor\"}, ...]",
+    "token0": "USDT",
+    "token0Decimal": "18",
+    "token1": "BUSD",
+    "token1Decimal": "18",
+    "blockchain": "BSC"
+  },
+  {
+    "pairAddress": "0x3DcB1787a95D2ea0Eb7d00887704EeBF0D79bb13",
+    "contractABI": "[{\"inputs\":[],\"payable\":false,\"stateMutability\":\"nonpayable\",\"type\":\"constructor\"}, ...]",
+    "token0": "TWT",
+    "token0Decimal": "18",
+    "token1": "WBNB",
+    "token1Decimal": "18",
+    "blockchain": "BSC"
+  },
+  {
+    "pairAddress": "0x7EB5D86FD78f3852a3e0e064f2842d45a3dB6EA2",
+    "contractABI": "[{\"inputs\":[],\"payable\":false,\"stateMutability\":\"nonpayable\",\"type\":\"constructor\"}, ...]",
+    "token0": "WBNB",
+    "token0Decimal": "18",
+    "token1": "XVS",
+    "token1Decimal": "18",
+    "blockchain": "BSC"
+  },
+  {
+    "pairAddress": "0x74E4716E431f45807DCF19f284c7aA99F18a4fbc",
+    "contractABI": "[{\"inputs\":[],\"payable\":false,\"stateMutability\":\"nonpayable\",\"type\":\"constructor\"}, ...]",
+    "token0": "ETH",
+    "token0Decimal": "18",
+    "token1": "WBNB",
+    "token1Decimal": "18",
+    "blockchain": "BSC"
+  },
+  {
+    "pairAddress": "0x61EB789d75A95CAa3fF50ed7E47b96c132fEc082",
+    "contractABI": "[{\"inputs\":[],\"payable\":false,\"stateMutability\":\"nonpayable\",\"type\":\"constructor\"}, ...]",
+    "token0": "BTCB",
+    "token0Decimal": "18",
+    "token1": "WBNB",
+    "token1Decimal": "18",
+    "blockchain": "BSC"
+  },
+  {
+    "pairAddress": "0xACF47CBEaab5c8A6Ee99263cfE43995f89fB3206",
+    "contractABI": "[{\"inputs\":[],\"payable\":false,\"stateMutability\":\"nonpayable\",\"type\":\"constructor\"}, ...]",
+    "token0": "ALPHA",
+    "token0Decimal": "18",
+    "token1": "WBNB",
+    "token1Decimal": "18",
+    "blockchain": "BSC"
+  },
+  {
+    "pairAddress": "0x16b9a82891338f9bA80E2D6970FddA79D1eb0daE",
+    "contractABI": "[{\"inputs\":[],\"payable\":false,\"stateMutability\":\"nonpayable\",\"type\":\"constructor\"}, ...]",
+    "token0": "USDT",
+    "token0Decimal": "18",
+    "token1": "WBNB",
+    "token1Decimal": "18",
+    "blockchain": "BSC"
+  },
+  {
+    "pairAddress": "0x03F18135c44C64ebFdCBad8297fe5bDafdBbdd86",
+    "contractABI": "[{\"inputs\":[],\"payable\":false,\"stateMutability\":\"nonpayable\",\"type\":\"constructor\"}, ...]",
+    "token0": "XRP",
+    "token0Decimal": "18",
+    "token1": "WBNB",
+    "token1Decimal": "18",
+    "blockchain": "BSC"
+  },
+  {
+    "pairAddress": "0x468b2DC8DC75990eE3E9dc0648965Ad6294E7914",
+    "contractABI": "[{\"inputs\":[],\"payable\":false,\"stateMutability\":\"nonpayable\",\"type\":\"constructor\"}, ...]",
+    "token0": "ATOM",
+    "token0Decimal": "18",
+    "token1": "WBNB",
+    "token1Decimal": "18",
+    "blockchain": "BSC"
+  },
+  {
+    "pairAddress": "0x04EB8D58a47D2B45C9c2f673Ceb6ff26E32385E3",
+    "contractABI": "[{\"inputs\":[],\"payable\":false,\"stateMutability\":\"nonpayable\",\"type\":\"constructor\"}, ...]",
+    "token0": "YFII",
+    "token0Decimal": "18",
+    "token1": "WBNB",
+    "token1Decimal": "18",
+    "blockchain": "BSC"
+  },
+  {
+    "pairAddress": "0xCE383277847f8217392eeA98C5a8B4a7D27811b0",
+    "contractABI": "[{\"inputs\":[],\"payable\":false,\"stateMutability\":\"nonpayable\",\"type\":\"constructor\"}, ...]",
+    "token0": "YFI",
+    "token0Decimal": "18",
+    "token1": "WBNB",
+    "token1Decimal": "18",
+    "blockchain": "BSC"
+  },
+  {
+    "pairAddress": "0x014608E87AF97a054C9a49f81E1473076D51d9a3",
+    "contractABI": "[{\"inputs\":[],\"payable\":false,\"stateMutability\":\"nonpayable\",\"type\":\"constructor\"}, ...]",
+    "token0": "WBNB",
+    "token0Decimal": "18",
+    "token1": "UNI",
+    "token1Decimal": "18",
+    "blockchain": "BSC"
+  },
+  {
+    "pairAddress": "0xD9bCcbbbDFd9d67BEb5d2273102CE0762421D1e3",
+    "contractABI": "[{\"inputs\":[],\"payable\":false,\"stateMutability\":\"nonpayable\",\"type\":\"constructor\"}, ...]",
+    "token0": "FIL",
+    "token0Decimal": "18",
+    "token1": "WBNB",
+    "token1Decimal": "18",
+    "blockchain": "BSC"
+  },
+  {
+    "pairAddress": "0x1BdCebcA3b93af70b58C41272AEa2231754B23ca",
+    "contractABI": "[{\"inputs\":[],\"payable\":false,\"stateMutability\":\"nonpayable\",\"type\":\"constructor\"}, ...]",
+    "token0": "INJ",
+    "token0Decimal": "18",
+    "token1": "WBNB",
+    "token1Decimal": "18",
+    "blockchain": "BSC"
+  },
+  {
+    "pairAddress": "0xD8E2F8b6Db204c405543953Ef6359912FE3A88d6",
+    "contractABI": "[{\"inputs\":[],\"payable\":false,\"stateMutability\":\"nonpayable\",\"type\":\"constructor\"}, ...]",
+    "token0": "SXP",
+    "token0Decimal": "18",
+    "token1": "WBNB",
+    "token1Decimal": "18",
+    "blockchain": "BSC"
+  },
+  {
+    "pairAddress": "0x460b4193Ec4C1a17372Aa5FDcd44c520ba658646",
+    "contractABI": "[{\"inputs\":[],\"payable\":false,\"stateMutability\":\"nonpayable\",\"type\":\"constructor\"}, ...]",
+    "token0": "CTK",
+    "token0Decimal": "6",
+    "token1": "WBNB",
+    "token1Decimal": "18",
+    "blockchain": "BSC"
+  },
+  {
+    "pairAddress": "0x73566ca86248bD12F0979793e4671e99a40299A7",
+    "contractABI": "[{\"inputs\":[],\"payable\":false,\"stateMutability\":\"nonpayable\",\"type\":\"constructor\"}, ...]",
+    "token0": "WBNB",
+    "token0Decimal": "18",
+    "token1": "HARD",
+    "token1Decimal": "6",
+    "blockchain": "BSC"
+  },
+  {
+    "pairAddress": "0x44EA47F2765fd5D26b7eF0222736AD6FD6f61950",
+    "contractABI": "[{\"inputs\":[],\"payable\":false,\"stateMutability\":\"nonpayable\",\"type\":\"constructor\"}, ...]",
+    "token0": "UNFI",
+    "token0Decimal": "18",
+    "token1": "WBNB",
+    "token1Decimal": "18",
+    "blockchain": "BSC"
+  },
+  {
+    "pairAddress": "0x356Dd24BfF8e23BdE0430f00ad0C290E33438bD7",
+    "contractABI": "[{\"inputs\":[],\"payable\":false,\"stateMutability\":\"nonpayable\",\"type\":\"constructor\"}, ...]",
+    "token0": "blink",
+    "token0Decimal": "6",
+    "token1": "WBNB",
+    "token1Decimal": "18",
+    "blockchain": "BSC"
+  },
+  {
+    "pairAddress": "0x133ee93FE93320e1182923E1a640912eDE17C90C",
+    "contractABI": "[{\"inputs\":[],\"payable\":false,\"stateMutability\":\"nonpayable\",\"type\":\"constructor\"}, ...]",
+    "token0": "VAI",
+    "token0Decimal": "18",
+    "token1": "BUSD",
+    "token1Decimal": "18",
+    "blockchain": "BSC"
+  },
+  {
+    "pairAddress": "0x8645148dE4E339964bA480AE3478653b5bc6E211",
+    "contractABI": "[{\"inputs\":[],\"payable\":false,\"stateMutability\":\"nonpayable\",\"type\":\"constructor\"}, ...]",
+    "token0": "DITTO",
+    "token0Decimal": "9",
+    "token1": "WBNB",
+    "token1Decimal": "18",
+    "blockchain": "BSC"
+  },
+  {
+    "pairAddress": "0xd63b5CecB1f40d626307B92706Df357709D05827",
+    "contractABI": "[{\"inputs\":[],\"payable\":false,\"stateMutability\":\"nonpayable\",\"type\":\"constructor\"}, ...]",
+    "token0": "WBNB",
+    "token0Decimal": "18",
+    "token1": "REEF",
+    "token1Decimal": "18",
+    "blockchain": "BSC"
+  },
+  {
+    "pairAddress": "0x24EB18bA412701f278B172ef96697c4622b19da6",
+    "contractABI": "[{\"inputs\":[],\"payable\":false,\"stateMutability\":\"nonpayable\",\"type\":\"constructor\"}, ...]",
+    "token0": "bALBT",
+    "token0Decimal": "18",
+    "token1": "WBNB",
+    "token1Decimal": "18",
+    "blockchain": "BSC"
+  },
+  {
+    "pairAddress": "0x1B415C3ec8095AfBF9d78882b3a6263c4ad141B5",
+    "contractABI": "[{\"inputs\":[],\"payable\":false,\"stateMutability\":\"nonpayable\",\"type\":\"constructor\"}, ...]",
+    "token0": "WBNB",
+    "token0Decimal": "18",
+    "token1": "TEN",
+    "token1Decimal": "18",
+    "blockchain": "BSC"
+  },
+  {
+    "pairAddress": "0x47C42b0A056A9C6e9C65b9Ef79020Af518e767A5",
+    "contractABI": "[{\"inputs\":[],\"payable\":false,\"stateMutability\":\"nonpayable\",\"type\":\"constructor\"}, ...]",
+    "token0": "BSCX",
+    "token0Decimal": "18",
+    "token1": "WBNB",
+    "token1Decimal": "18",
+    "blockchain": "BSC"
+  },
+  {
+    "pairAddress": "0x66FDB2eCCfB58cF098eaa419e5EfDe841368e489",
+    "contractABI": "[{\"inputs\":[],\"payable\":false,\"stateMutability\":\"nonpayable\",\"type\":\"constructor\"}, ...]",
+    "token0": "DAI",
+    "token0Decimal": "18",
+    "token1": "BUSD",
+    "token1Decimal": "18",
+    "blockchain": "BSC"
+  },
+  {
+    "pairAddress": "0x2354ef4DF11afacb85a5C7f98B624072ECcddbB1",
+    "contractABI": "[{\"inputs\":[],\"payable\":false,\"stateMutability\":\"nonpayable\",\"type\":\"constructor\"}, ...]",
+    "token0": "USDC",
+    "token0Decimal": "18",
+    "token1": "BUSD",
+    "token1Decimal": "18",
+    "blockchain": "BSC"
+  },
+  {
+    "pairAddress": "0x71b01eBdDD797c8E9E0b003ea2f4FD207fBF46cC",
+    "contractABI": "[{\"inputs\":[],\"payable\":false,\"stateMutability\":\"nonpayable\",\"type\":\"constructor\"}, ...]",
+    "token0": "LTC",
+    "token0Decimal": "18",
+    "token1": "WBNB",
+    "token1Decimal": "18",
+    "blockchain": "BSC"
+  },
+  {
+    "pairAddress": "0xB2678C414ebC63c9CC6d1a0fC45f43E249B50fdE",
+    "contractABI": "[{\"inputs\":[],\"payable\":false,\"stateMutability\":\"nonpayable\",\"type\":\"constructor\"}, ...]",
+    "token0": "BTCST",
+    "token0Decimal": "17",
+    "token1": "WBNB",
+    "token1Decimal": "18",
+    "blockchain": "BSC"
+  },
+  {
+    "pairAddress": "0xC869A9943b702B03770B6A92d2b2d25cf3a3f571",
+    "contractABI": "[{\"inputs\":[],\"payable\":false,\"stateMutability\":\"nonpayable\",\"type\":\"constructor\"}, ...]",
+    "token0": "Helmet",
+    "token0Decimal": "18",
+    "token1": "WBNB",
+    "token1Decimal": "18",
+    "blockchain": "BSC"
+  },
+  {
+    "pairAddress": "0xC6b668548aA4A56792e8002A920d3159728121D5",
+    "contractABI": "[{\"inputs\":[],\"payable\":false,\"stateMutability\":\"nonpayable\",\"type\":\"constructor\"}, ...]",
+    "token0": "FRONT",
+    "token0Decimal": "18",
+    "token1": "WBNB",
+    "token1Decimal": "18",
+    "blockchain": "BSC"
+  },
+  {
+    "pairAddress": "0x7653D2c31440f04d2c6520D482dC5DbD7650f70a",
+    "contractABI": "[{\"inputs\":[],\"payable\":false,\"stateMutability\":\"nonpayable\",\"type\":\"constructor\"}, ...]",
+    "token0": "wSOTE",
+    "token0Decimal": "18",
+    "token1": "WBNB",
+    "token1Decimal": "18",
+    "blockchain": "BSC"
+  },
+  {
+    "pairAddress": "0xEc6b56a736859AE8ea4bEdA16279Ecd8c60dA7EA",
+    "contractABI": "[{\"inputs\":[],\"payable\":false,\"stateMutability\":\"nonpayable\",\"type\":\"constructor\"}, ...]",
+    "token0": "UST",
+    "token0Decimal": "18",
+    "token1": "mTSLA",
+    "token1Decimal": "18",
+    "blockchain": "BSC"
+  },
+  {
+    "pairAddress": "0x91417426C3FEaA3Ca795921eB9FdD9715ad92537",
+    "contractABI": "[{\"inputs\":[],\"payable\":false,\"stateMutability\":\"nonpayable\",\"type\":\"constructor\"}, ...]",
+    "token0": "UST",
+    "token0Decimal": "18",
+    "token1": "mNFLX",
+    "token1Decimal": "18",
+    "blockchain": "BSC"
+  },
+  {
+    "pairAddress": "0xA3BfBbAd526C6B856B1Fdf73F99BCD894761fbf3",
+    "contractABI": "[{\"inputs\":[],\"payable\":false,\"stateMutability\":\"nonpayable\",\"type\":\"constructor\"}, ...]",
+    "token0": "UST",
+    "token0Decimal": "18",
+    "token1": "mGOOGL",
+    "token1Decimal": "18",
+    "blockchain": "BSC"
+  },
+  {
+    "pairAddress": "0xC05654C66756eBB82c518598c5f1ea1a0199a563",
+    "contractABI": "[{\"inputs\":[],\"payable\":false,\"stateMutability\":\"nonpayable\",\"type\":\"constructor\"}, ...]",
+    "token0": "UST",
+    "token0Decimal": "18",
+    "token1": "mAMZN",
+    "token1Decimal": "18",
+    "blockchain": "BSC"
+  },
+  {
+    "pairAddress": "0x05faf555522Fa3F93959F86B41A3808666093210",
+    "contractABI": "[{\"inputs\":[],\"payable\":false,\"stateMutability\":\"nonpayable\",\"type\":\"constructor\"}, ...]",
+    "token0": "UST",
+    "token0Decimal": "18",
+    "token1": "BUSD",
+    "token1Decimal": "18",
+    "blockchain": "BSC"
+  },
+  {
+    "pairAddress": "0xcD68856b6E72E99b5eEaAE7d41Bb4A3b484c700D",
+    "contractABI": "[{\"inputs\":[],\"payable\":false,\"stateMutability\":\"nonpayable\",\"type\":\"constructor\"}, ...]",
+    "token0": "WBNB",
+    "token0Decimal": "18",
+    "token1": "EGLD",
+    "token1Decimal": "18",
+    "blockchain": "BSC"
+  },
+  {
+    "pairAddress": "0x4288706624e3dD839b069216eB03B8B9819C10d2",
+    "contractABI": "[{\"inputs\":[],\"payable\":false,\"stateMutability\":\"nonpayable\",\"type\":\"constructor\"}, ...]",
+    "token0": "BDO",
+    "token0Decimal": "18",
+    "token1": "WBNB",
+    "token1Decimal": "18",
+    "blockchain": "BSC"
+  },
+  {
+    "pairAddress": "0xF74ee1e10e097dc326a2ad004F9Cc95CB71088d3",
+    "contractABI": "[{\"inputs\":[],\"payable\":false,\"stateMutability\":\"nonpayable\",\"type\":\"constructor\"}, ...]",
+    "token0": "WBNB",
+    "token0Decimal": "18",
+    "token1": "HGET",
+    "token1Decimal": "6",
+    "blockchain": "BSC"
+  },
+  {
+    "pairAddress": "0x1F37d4226d23d09044B8005c127C0517BD7e94fD",
+    "contractABI": "[{\"inputs\":[],\"payable\":false,\"stateMutability\":\"nonpayable\",\"type\":\"constructor\"}, ...]",
+    "token0": "LIT",
+    "token0Decimal": "18",
+    "token1": "WBNB",
+    "token1Decimal": "18",
+    "blockchain": "BSC"
+  },
+  {
+    "pairAddress": "0xC5768c5371568Cf1114cddD52CAeD163A42626Ed",
+    "contractABI": "[{\"inputs\":[],\"payable\":false,\"stateMutability\":\"nonpayable\",\"type\":\"constructor\"}, ...]",
+    "token0": "LINA",
+    "token0Decimal": "18",
+    "token1": "BUSD",
+    "token1Decimal": "18",
+    "blockchain": "BSC"
+  },
+  {
+    "pairAddress": "0x942b294e59a8c47a0F7F20DF105B082710F7C305",
+    "contractABI": "[{\"inputs\":[],\"payable\":false,\"stateMutability\":\"nonpayable\",\"type\":\"constructor\"}, ...]",
+    "token0": "WBNB",
+    "token0Decimal": "18",
+    "token1": "SFP",
+    "token1Decimal": "18",
+    "blockchain": "BSC"
+  },
+  {
+    "pairAddress": "0x37908620dEf1491Dd591b5a2d16022A33cDDA415",
+    "contractABI": "[{\"inputs\":[],\"payable\":false,\"stateMutability\":\"nonpayable\",\"type\":\"constructor\"}, ...]",
+    "token0": "ETH",
+    "token0Decimal": "18",
+    "token1": "COMP",
+    "token1Decimal": "18",
+    "blockchain": "BSC"
+  },
+  {
+    "pairAddress": "0x856f9AD94cA8680B899214Bb1EB3d235a3C33Afe",
+    "contractABI": "[{\"inputs\":[],\"payable\":false,\"stateMutability\":\"nonpayable\",\"type\":\"constructor\"}, ...]",
+    "token0": "WBNB",
+    "token0Decimal": "18",
+    "token1": "SWGb",
+    "token1Decimal": "18",
+    "blockchain": "BSC"
+  },
+  {
+    "pairAddress": "0x8e799cB0737525CeB8A6C6Ad07f748535fF6377B",
+    "contractABI": "[{\"inputs\":[],\"payable\":false,\"stateMutability\":\"nonpayable\",\"type\":\"constructor\"}, ...]",
+    "token0": "ZEE",
+    "token0Decimal": "18",
+    "token1": "WBNB",
+    "token1Decimal": "18",
+    "blockchain": "BSC"
+  },
+  {
+    "pairAddress": "0x21dD71aB78EDE3033c976948f769D506E4F489eE",
+    "contractABI": "[{\"inputs\":[],\"payable\":false,\"stateMutability\":\"nonpayable\",\"type\":\"constructor\"}, ...]",
+    "token0": "WBNB",
+    "token0Decimal": "18",
+    "token1": "BRY",
+    "token1Decimal": "18",
+    "blockchain": "BSC"
+  },
+  {
+    "pairAddress": "0x4Fd6D315bEf387fAD2322fbc64368fC443F0886D",
+    "contractABI": "[{\"inputs\":[],\"payable\":false,\"stateMutability\":\"nonpayable\",\"type\":\"constructor\"}, ...]",
+    "token0": "SWINGBY",
+    "token0Decimal": "18",
+    "token1": "WBNB",
+    "token1Decimal": "18",
+    "blockchain": "BSC"
+  },
+  {
+    "pairAddress": "0xA9986Fcbdb23c2E8B11AB40102990a08f8E58f06",
+    "contractABI": "[{\"inputs\":[],\"payable\":false,\"stateMutability\":\"nonpayable\",\"type\":\"constructor\"}, ...]",
+    "token0": "DODO",
+    "token0Decimal": "18",
+    "token1": "WBNB",
+    "token1Decimal": "18",
+    "blockchain": "BSC"
+  },
+  {
+    "pairAddress": "0x16aFc4F2Ad82986bbE2a4525601F8199AB9c832D",
+    "contractABI": "[{\"inputs\":[],\"payable\":false,\"stateMutability\":\"nonpayable\",\"type\":\"constructor\"}, ...]",
+    "token0": "ETH",
+    "token0Decimal": "18",
+    "token1": "SUSHI",
+    "token1Decimal": "18",
+    "blockchain": "BSC"
+  },
+  {
+    "pairAddress": "0xc7A9c2af263ebB86139Cca9349e49b17129Ba033",
+    "contractABI": "[{\"inputs\":[],\"payable\":false,\"stateMutability\":\"nonpayable\",\"type\":\"constructor\"}, ...]",
+    "token0": "WBNB",
+    "token0Decimal": "18",
+    "token1": "bOPEN",
+    "token1Decimal": "18",
+    "blockchain": "BSC"
+  },
+  {
+    "pairAddress": "0xe094c686aD6cDda57b9564457F541FBF099B948A",
+    "contractABI": "[{\"inputs\":[],\"payable\":false,\"stateMutability\":\"nonpayable\",\"type\":\"constructor\"}, ...]",
+    "token0": "BOR",
+    "token0Decimal": "18",
+    "token1": "WBNB",
+    "token1Decimal": "18",
+    "blockchain": "BSC"
+  },
+  {
+    "pairAddress": "0xc13aA76AAc067c86aE38028019F414D731b3D86A",
+    "contractABI": "[{\"inputs\":[],\"payable\":false,\"stateMutability\":\"nonpayable\",\"type\":\"constructor\"}, ...]",
+    "token0": "IOTX",
+    "token0Decimal": "18",
+    "token1": "BUSD",
+    "token1Decimal": "18",
+    "blockchain": "BSC"
+  },
+  {
+    "pairAddress": "0xc20A92a1424b29b78DFaF92FD35D4cf8A06419B4",
+    "contractABI": "[{\"inputs\":[],\"payable\":false,\"stateMutability\":\"nonpayable\",\"type\":\"constructor\"}, ...]",
+    "token0": "bMXX",
+    "token0Decimal": "18",
+    "token1": "WBNB",
+    "token1Decimal": "18",
+    "blockchain": "BSC"
+  },
+  {
+    "pairAddress": "0xAa40f1AC20AAFcFEE8595Da606D78C503C7e70A3",
+    "contractABI": "[{\"inputs\":[],\"payable\":false,\"stateMutability\":\"nonpayable\",\"type\":\"constructor\"}, ...]",
+    "token0": "xMARK",
+    "token0Decimal": "9",
+    "token1": "BUSD",
+    "token1Decimal": "18",
+    "blockchain": "BSC"
+  },
+  {
+    "pairAddress": "0x13321AcfF4A27f3d2bcA64b8bEaC6e5FdAAAf12C",
+    "contractABI": "[{\"inputs\":[],\"payable\":false,\"stateMutability\":\"nonpayable\",\"type\":\"constructor\"}, ...]",
+    "token0": "WATCH",
+    "token0Decimal": "18",
+    "token1": "WBNB",
+    "token1Decimal": "18",
+    "blockchain": "BSC"
+  },
+  {
+    "pairAddress": "0x6D0c831254221ba121fB53fb44Df289A6558867d",
+    "contractABI": "[{\"inputs\":[],\"payable\":false,\"stateMutability\":\"nonpayable\",\"type\":\"constructor\"}, ...]",
+    "token0": "BUSD",
+    "token0Decimal": "18",
+    "token1": "TPT",
+    "token1Decimal": "4",
+    "blockchain": "BSC"
+  },
+  {
+    "pairAddress": "0x69DEE989c30b5fFe40867f5FC14F00E4bCE7B681",
+    "contractABI": "[{\"inputs\":[],\"payable\":false,\"stateMutability\":\"nonpayable\",\"type\":\"constructor\"}, ...]",
+    "token0": "BEL",
+    "token0Decimal": "18",
+    "token1": "WBNB",
+    "token1Decimal": "18",
+    "blockchain": "BSC"
+  },
+  {
+    "pairAddress": "0x3578B1f9BCE98D2F4D293b422d8850fdf48B1f21",
+    "contractABI": "[{\"inputs\":[],\"payable\":false,\"stateMutability\":\"nonpayable\",\"type\":\"constructor\"}, ...]",
+    "token0": "DEXE",
+    "token0Decimal": "18",
+    "token1": "BUSD",
+    "token1Decimal": "18",
+    "blockchain": "BSC"
+  },
+  {
+    "pairAddress": "0x153Ad7d25B0b810497483d0cEE8AF42Fc533FeC8",
+    "contractABI": "[{\"inputs\":[],\"payable\":false,\"stateMutability\":\"nonpayable\",\"type\":\"constructor\"}, ...]",
+    "token0": "BFI",
+    "token0Decimal": "18",
+    "token1": "WBNB",
+    "token1Decimal": "18",
+    "blockchain": "BSC"
+  },
+  {
+    "pairAddress": "0xE834bf723f5bDff34a5D1129F3c31Ea4787Bc76a",
+    "contractABI": "[{\"inputs\":[],\"payable\":false,\"stateMutability\":\"nonpayable\",\"type\":\"constructor\"}, ...]",
+    "token0": "RAMP",
+    "token0Decimal": "18",
+    "token1": "BUSD",
+    "token1Decimal": "18",
+    "blockchain": "BSC"
+  },
+  {
+    "pairAddress": "0xF3Bc6FC080ffCC30d93dF48BFA2aA14b869554bb",
+    "contractABI": "[{\"inputs\":[],\"payable\":false,\"stateMutability\":\"nonpayable\",\"type\":\"constructor\"}, ...]",
+    "token0": "WBNB",
+    "token0Decimal": "18",
+    "token1": "BELT",
+    "token1Decimal": "18",
+    "blockchain": "BSC"
+  },
+  {
+    "pairAddress": "0x853784B7BDe87d858555715c0123374242db7943",
+    "contractABI": "[{\"inputs\":[],\"payable\":false,\"stateMutability\":\"nonpayable\",\"type\":\"constructor\"}, ...]",
+    "token0": "NULS",
+    "token0Decimal": "8",
+    "token1": "BUSD",
+    "token1Decimal": "18",
+    "blockchain": "BSC"
+  },
+  {
+    "pairAddress": "0x222C3CbB89647bF77822435Bd4c234A04272A77A",
+    "contractABI": "[{\"inputs\":[],\"payable\":false,\"stateMutability\":\"nonpayable\",\"type\":\"constructor\"}, ...]",
+    "token0": "BUX",
+    "token0Decimal": "18",
+    "token1": "WBNB",
+    "token1Decimal": "18",
+    "blockchain": "BSC"
+  },
+  {
+    "pairAddress": "0xE60B4e87645093A42fa9dcC5d0C8Df6E67f1f9d2",
+    "contractABI": "[{\"inputs\":[],\"payable\":false,\"stateMutability\":\"nonpayable\",\"type\":\"constructor\"}, ...]",
+    "token0": "FOR",
+    "token0Decimal": "18",
+    "token1": "BUSD",
+    "token1Decimal": "18",
+    "blockchain": "BSC"
+  },
+  {
+    "pairAddress": "0xcAD7019D6d84a3294b0494aEF02e73BD0f2572Eb",
+    "contractABI": "[{\"inputs\":[],\"payable\":false,\"stateMutability\":\"nonpayable\",\"type\":\"constructor\"}, ...]",
+    "token0": "ALICE",
+    "token0Decimal": "6",
+    "token1": "WBNB",
+    "token1Decimal": "18",
+    "blockchain": "BSC"
+  },
+  {
+    "pairAddress": "0x5aFEf8567414F29f0f927A0F2787b188624c10E2",
+    "contractABI": "[{\"inputs\":[],\"payable\":false,\"stateMutability\":\"nonpayable\",\"type\":\"constructor\"}, ...]",
+    "token0": "WBNB",
+    "token0Decimal": "18",
+    "token1": "BUNNY",
+    "token1Decimal": "18",
+    "blockchain": "BSC"
+  },
+  {
+    "pairAddress": "0xe98585bBb2dc81854fF100A3d9D7B0F53E0dafEd",
+    "contractABI": "[{\"inputs\":[],\"payable\":false,\"stateMutability\":\"nonpayable\",\"type\":\"constructor\"}, ...]",
+    "token0": "COS",
+    "token0Decimal": "18",
+    "token1": "WBNB",
+    "token1Decimal": "18",
+    "blockchain": "BSC"
+  },
+  {
+    "pairAddress": "0x1434BB50196A0C7eA825940b1DFd8aAd25d79817",
+    "contractABI": "[{\"inputs\":[],\"payable\":false,\"stateMutability\":\"nonpayable\",\"type\":\"constructor\"}, ...]",
+    "token0": "TXL",
+    "token0Decimal": "18",
+    "token1": "BUSD",
+    "token1Decimal": "18",
+    "blockchain": "BSC"
+  },
+  {
+    "pairAddress": "0x3f1A9f3D9aaD8bD339eD4853F345d2eF89fbfE0c",
+    "contractABI": "[{\"inputs\":[],\"payable\":false,\"stateMutability\":\"nonpayable\",\"type\":\"constructor\"}, ...]",
+    "token0": "WBNB",
+    "token0Decimal": "18",
+    "token1": "BIFI",
+    "token1Decimal": "18",
+    "blockchain": "BSC"
+  },
+  {
+    "pairAddress": "0x678EDb8B268e73dB57b7694c163e1dc296b6e219",
+    "contractABI": "[{\"inputs\":[],\"payable\":false,\"stateMutability\":\"nonpayable\",\"type\":\"constructor\"}, ...]",
+    "token0": "DUSK",
+    "token0Decimal": "18",
+    "token1": "WBNB",
+    "token1Decimal": "18",
+    "blockchain": "BSC"
+  },
+  {
+    "pairAddress": "0x8F6baf368E7A4f6e2C9c995f22702d5e654A0237",
+    "contractABI": "[{\"inputs\":[],\"payable\":false,\"stateMutability\":\"nonpayable\",\"type\":\"constructor\"}, ...]",
+    "token0": "TRADE",
+    "token0Decimal": "18",
+    "token1": "WBNB",
+    "token1Decimal": "18",
+    "blockchain": "BSC"
+  },
+  {
+    "pairAddress": "0x89666d026696660e93Bf6edf57B71A68615768B7",
+    "contractABI": "[{\"inputs\":[],\"payable\":false,\"stateMutability\":\"nonpayable\",\"type\":\"constructor\"}, ...]",
+    "token0": "UST",
+    "token0Decimal": "18",
+    "token1": "MIR",
+    "token1Decimal": "18",
+    "blockchain": "BSC"
+  },
+  {
+    "pairAddress": "0xa5Bb44c6F5fD9B836E5a654c8AbbCCc96A15deE5",
+    "contractABI": "[{\"inputs\":[],\"payable\":false,\"stateMutability\":\"nonpayable\",\"type\":\"constructor\"}, ...]",
+    "token0": "LTO",
+    "token0Decimal": "18",
+    "token1": "WBNB",
+    "token1Decimal": "18",
+    "blockchain": "BSC"
+  },
+  {
+    "pairAddress": "0x81d776C90c89B8d51E9497D58338933127e2fA80",
+    "contractABI": "[{\"inputs\":[],\"payable\":false,\"stateMutability\":\"nonpayable\",\"type\":\"constructor\"}, ...]",
+    "token0": "bDIGG",
+    "token0Decimal": "18",
+    "token1": "BTCB",
+    "token1Decimal": "18",
+    "blockchain": "BSC"
+  },
+  {
+    "pairAddress": "0x5A58609dA96469E9dEf3fE344bC39B00d18eb9A5",
+    "contractABI": "[{\"inputs\":[],\"payable\":false,\"stateMutability\":\"nonpayable\",\"type\":\"constructor\"}, ...]",
+    "token0": "bBADGER",
+    "token0Decimal": "18",
+    "token1": "BTCB",
+    "token1Decimal": "18",
+    "blockchain": "BSC"
+  },
+  {
+    "pairAddress": "0x6615CE60D71513aA4849269dD63821D324A23F8C",
+    "contractABI": "[{\"inputs\":[],\"payable\":false,\"stateMutability\":\"nonpayable\",\"type\":\"constructor\"}, ...]",
+    "token0": "WBNB",
+    "token0Decimal": "18",
+    "token1": "pCWS",
+    "token1Decimal": "18",
+    "blockchain": "BSC"
+  },
+  {
+    "pairAddress": "0x6A97867a4b7Eb7646ffB1F359ad582e9903aa1C2",
+    "contractABI": "[{\"inputs\":[],\"payable\":false,\"stateMutability\":\"nonpayable\",\"type\":\"constructor\"}, ...]",
+    "token0": "ZIL",
+    "token0Decimal": "12",
+    "token1": "WBNB",
+    "token1Decimal": "18",
+    "blockchain": "BSC"
+  },
+  {
+    "pairAddress": "0xa4963B38b271c0D714593063497Fc786Fa4029Ce",
+    "contractABI": "[{\"inputs\":[],\"payable\":false,\"stateMutability\":\"nonpayable\",\"type\":\"constructor\"}, ...]",
+    "token0": "LIEN",
+    "token0Decimal": "8",
+    "token1": "WBNB",
+    "token1Decimal": "18",
+    "blockchain": "BSC"
+  },
+  {
+    "pairAddress": "0x123D475E13aA54A43a7421d94CAa4459dA021c77",
+    "contractABI": "[{\"inputs\":[],\"payable\":false,\"stateMutability\":\"nonpayable\",\"type\":\"constructor\"}, ...]",
+    "token0": "SWTH",
+    "token0Decimal": "8",
+    "token1": "WBNB",
+    "token1Decimal": "18",
+    "blockchain": "BSC"
+  },
+  {
+    "pairAddress": "0x24d3B0eD4C444A4f6882d527cBF67aDc8c026582",
+    "contractABI": "[{\"inputs\":[],\"payable\":false,\"stateMutability\":\"nonpayable\",\"type\":\"constructor\"}, ...]",
+    "token0": "DFT",
+    "token0Decimal": "18",
+    "token1": "WBNB",
+    "token1Decimal": "18",
+    "blockchain": "BSC"
+  },
+  {
+    "pairAddress": "0x0362ba706DFE8ED12Ec1470aB171d8Dcb1C72B8D",
+    "contractABI": "[{\"inputs\":[],\"payable\":false,\"stateMutability\":\"nonpayable\",\"type\":\"constructor\"}, ...]",
+    "token0": "WBNB",
+    "token0Decimal": "18",
+    "token1": "pBTC",
+    "token1Decimal": "18",
+    "blockchain": "BSC"
+  },
+  {
+    "pairAddress": "0x28Ea5894D4DBbE90bB58eE3BAB2869387d711c87",
+    "contractABI": "[{\"inputs\":[],\"payable\":false,\"stateMutability\":\"nonpayable\",\"type\":\"constructor\"}, ...]",
+    "token0": "WBNB",
+    "token0Decimal": "18",
+    "token1": "GUM",
+    "token1Decimal": "18",
+    "blockchain": "BSC"
+  },
+  {
+    "pairAddress": "0xF1Ec67fA1881796BFf63Db3E1A301cE9cb787Fad",
+    "contractABI": "[{\"inputs\":[],\"payable\":false,\"stateMutability\":\"nonpayable\",\"type\":\"constructor\"}, ...]",
+    "token0": "DEGO",
+    "token0Decimal": "18",
+    "token1": "WBNB",
+    "token1Decimal": "18",
+    "blockchain": "BSC"
+  },
+  {
+    "pairAddress": "0xE482249Cd295C0d1e9D2baAEE71e66de21024C68",
+    "contractABI": "[{\"inputs\":[],\"payable\":false,\"stateMutability\":\"nonpayable\",\"type\":\"constructor\"}, ...]",
+    "token0": "NRV",
+    "token0Decimal": "18",
+    "token1": "WBNB",
+    "token1Decimal": "18",
+    "blockchain": "BSC"
+  },
+  {
+    "pairAddress": "0x20c6De8983Fb2D641c55004646aEF40b4EA66E18",
+    "contractABI": "[{\"inputs\":[],\"payable\":false,\"stateMutability\":\"nonpayable\",\"type\":\"constructor\"}, ...]",
+    "token0": "EASY",
+    "token0Decimal": "18",
+    "token1": "WBNB",
+    "token1Decimal": "18",
+    "blockchain": "BSC"
+  },
+  {
+    "pairAddress": "0x3c2c77353E2F6AC1578807b6b2336Bf3a3CbB014",
+    "contractABI": "[{\"inputs\":[],\"payable\":false,\"stateMutability\":\"nonpayable\",\"type\":\"constructor\"}, ...]",
+    "token0": "WBNB",
+    "token0Decimal": "18",
+    "token1": "ODDZ",
+    "token1Decimal": "18",
+    "blockchain": "BSC"
+  },
+  {
+    "pairAddress": "0x3e42C1f7239231E3752B507764445dd8e6A570d5",
+    "contractABI": "[{\"inputs\":[],\"payable\":false,\"stateMutability\":\"nonpayable\",\"type\":\"constructor\"}, ...]",
+    "token0": "HOO",
+    "token0Decimal": "8",
+    "token1": "BUSD",
+    "token1Decimal": "18",
+    "blockchain": "BSC"
+  },
+  {
+    "pairAddress": "0x510b29a93ebf098f3fC24A16541aAA0114D07056",
+    "contractABI": "[{\"inputs\":[],\"payable\":false,\"stateMutability\":\"nonpayable\",\"type\":\"constructor\"}, ...]",
+    "token0": "APYS",
+    "token0Decimal": "18",
+    "token1": "WBNB",
+    "token1Decimal": "18",
+    "blockchain": "BSC"
+  },
+  {
+    "pairAddress": "0xFFd4B200d3C77A0B691B5562D804b3bd54294e6e",
+    "contractABI": "[{\"inputs\":[],\"payable\":false,\"stateMutability\":\"nonpayable\",\"type\":\"constructor\"}, ...]",
+    "token0": "TKO",
+    "token0Decimal": "18",
+    "token1": "WBNB",
+    "token1Decimal": "18",
+    "blockchain": "BSC"
+  },
+  {
+    "pairAddress": "0xb8b4383B49d451BBeA63BC4421466E1086da6f18",
+    "contractABI": "[{\"inputs\":[],\"payable\":false,\"stateMutability\":\"nonpayable\",\"type\":\"constructor\"}, ...]",
+    "token0": "BONDLY",
+    "token0Decimal": "18",
+    "token1": "WBNB",
+    "token1Decimal": "18",
+    "blockchain": "BSC"
+  },
+  {
+    "pairAddress": "0xd02DA76c813b9cd4516eD50442923E625f90228f",
+    "contractABI": "[{\"inputs\":[],\"payable\":false,\"stateMutability\":\"nonpayable\",\"type\":\"constructor\"}, ...]",
+    "token0": "ITAM",
+    "token0Decimal": "18",
+    "token1": "WBNB",
+    "token1Decimal": "18",
+    "blockchain": "BSC"
+  }
+]
