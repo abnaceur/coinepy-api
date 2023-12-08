@@ -71,11 +71,17 @@ let CoinepyService = CoinepyService_1 = class CoinepyService {
             .leftJoinAndSelect("reserve.prices", "price", "price.date >= :fiveHoursAgo", { fiveHoursAgo })
             .leftJoinAndSelect("reserve.tokens", "token", "token.tokenName = :token", { token })
             .getMany();
-        if (pairs[0].reserves[0].tokens.length > 0) {
-            const growthPercentage = this.calculateGrowthPercentage(pairs[0].reserves[0].prices);
-            pairs[0].reserves[0].growthPercentage = growthPercentage;
-            return pairs;
-        }
+        let parsList = [];
+        pairs.forEach((pair) => {
+            if (pair.reserves[0])
+                if (pair.reserves[0].tokens.length > 0) {
+                    const growthPercentage = this.calculateGrowthPercentage(pair.reserves[0].prices);
+                    pair.reserves[0].growthPercentage = growthPercentage;
+                    parsList.push(pair);
+                }
+        });
+        if (parsList.length > 0)
+            return parsList;
         return {
             code: 200,
             data: null,
@@ -93,51 +99,94 @@ let CoinepyService = CoinepyService_1 = class CoinepyService {
             .getMany();
         return pairs;
     }
-    async calculatePrice() {
-        let pairsList = await this.getAll();
-        let savedPrice;
-        pairsList.forEach(async (pairToken) => {
-            let reserve0, reserve1 = null;
-            let results = await this.gatewayService.getPairReserves(pairToken);
-            if (results) {
-                reserve0 = results.reserve0;
-                reserve1 = results.reserve1;
-                const token0Value = this.gatewayService.calculateWethBridgValues(reserve0, pairToken.reserves[0].tokens[0].decimal, reserve1, pairToken.reserves[0].tokens[1].decimal);
-                await this.gatewayService.updateReserve(reserve0, reserve1, pairToken.id, pairToken.reserves[0].id);
-                await this.gatewayService.savePrice(token0Value, pairToken.reserves[0].id);
+    async runWithDelay(pairsList, delay, chunkSize, callback) {
+        let index = 0;
+        const intervalId = setInterval(async () => {
+            const chunk = pairsList.slice(index, index + chunkSize);
+            index += chunkSize;
+            if (chunk.length === 0) {
+                clearInterval(intervalId);
             }
-        });
-        return { code: 200, msg: "Price has been updatedw" };
+            else {
+                await callback(chunk);
+            }
+        }, delay);
+    }
+    async calculatePrice() {
+        try {
+            let pairsList = await this.gatewayRepository
+                .createQueryBuilder("pair")
+                .leftJoinAndSelect("pair.reserves", "reserve")
+                .leftJoinAndSelect("reserve.prices", "price")
+                .leftJoinAndSelect("reserve.tokens", "token")
+                .getMany();
+            const delay = 1000;
+            const chunkSize = 2;
+            await this.runWithDelay(pairsList, delay, chunkSize, async (chunk) => {
+                const promises = chunk.map(async (pairToken, i) => {
+                    let reserve0, reserve1 = null;
+                    let results = await this.gatewayService.getPairReserves(pairToken);
+                    if (results)
+                        if (pairToken.reserves[0])
+                            if (pairToken.reserves[0].tokens[1] &&
+                                pairToken.reserves[0].tokens[0]) {
+                                reserve0 = results.reserve0;
+                                reserve1 = results.reserve1;
+                                const token0Value = this.gatewayService.calculateWethBridgValues(reserve0, pairToken.reserves[0].tokens[0].decimal, reserve1, pairToken.reserves[0].tokens[1].decimal);
+                                await this.gatewayService.updateReserve(reserve0, reserve1, pairToken.id, pairToken.reserves[0].id);
+                                await this.gatewayService.savePrice(token0Value, pairToken.reserves[0].id);
+                            }
+                });
+                await Promise.all(promises);
+            });
+            return { code: 200, msg: "Price has been updated" };
+        }
+        catch (e) {
+            return { code: 500, msg: e };
+        }
     }
     async checkGrowthNotifictaion() {
-        let tokensPOriceBytime = await this.getAllByTime(48);
+        let tokensPOriceBytime = await this.getAllByTime(5);
         let growth = 0;
+        let growthTokens = "";
+        let isGrowth = false;
         if (tokensPOriceBytime.length > 0) {
             tokensPOriceBytime.forEach(async (pair) => {
-                if (pair.reserves.length > 0 && pair.reserves[0].prices) {
-                    growth = this.calculateGrowthPercentage(pair.reserves[0].prices);
-                    let msgEmail = {
-                        to: "demo@example.invalid",
-                        subject: "COINEPY BUMP DETECTED",
-                        text: `Growth for token ${pair.reserves[0].tokens[0].tokenName} /
-            ${pair.reserves[0].tokens[1].tokenName} is ${growth} is ${growth}`,
-                        from: "demo@example.invalid",
-                        template: "./send-email",
-                        context: {
-                            subject: "COINEPY BUMP DETECTED",
-                            title: "COINEPY | YOU WAY TO GROWTH",
-                            text: `Growth for token ${pair.reserves[0].tokens[0].tokenName} /
-              ${pair.reserves[0].tokens[1].tokenName} in the last 5 hours is ${growth}`,
-                        },
-                    };
-                    if (growth >= 3)
-                        this.mailingService.sendEmail(msgEmail);
-                    this.logger.log(`Growth for token ${pair.reserves[0].tokens[0].tokenName} /
+                if (pair.reserves[0])
+                    if (pair.reserves[0].tokens[0] && pair.reserves[0].tokens[1])
+                        if (pair.reserves[0].tokens[0].tokenName &&
+                            pair.reserves[0].tokens[1].tokenName)
+                            if (pair.reserves.length > 0 && pair.reserves[0].prices) {
+                                growth = this.calculateGrowthPercentage(pair.reserves[0].prices);
+                                if (growth >= 3) {
+                                    isGrowth = true;
+                                    growthTokens =
+                                        growthTokens +
+                                            ` Growth for token ${pair.reserves[0].tokens[0].tokenName} /
+          ${pair.reserves[0].tokens[1].tokenName} in the last 5 hours is ${growth} % <br></br> <br></br>`;
+                                    this.logger.log(`Growth for token ${pair.reserves[0].tokens[0].tokenName} /
             ${pair.reserves[0].tokens[1].tokenName} is ${growth} %`);
-                }
-                else
-                    this.logger.log("Error while retreiving price", pair);
+                                }
+                            }
+                            else
+                                this.logger.log("Error while retreiving price", pair);
             });
+            let msgEmail = {
+                to: "demo@example.invalid",
+                subject: "COINEPY BUMP DETECTED",
+                text: growthTokens,
+                from: "demo@example.invalid",
+                template: "./send-email",
+                context: {
+                    subject: "COINEPY BUMP DETECTED",
+                    title: "COINEPY | YOU WAY TO GROWTH",
+                    text: growthTokens,
+                },
+            };
+            this.logger.log("Sending email started...");
+            if (isGrowth)
+                this.mailingService.sendEmail(msgEmail);
+            this.logger.log("Sending email ended...");
         }
     }
     async handleCron() {
@@ -148,7 +197,7 @@ let CoinepyService = CoinepyService_1 = class CoinepyService {
     }
 };
 __decorate([
-    (0, schedule_1.Cron)("*/10 * * * *"),
+    (0, schedule_1.Cron)("*/20 * * * *"),
     __metadata("design:type", Function),
     __metadata("design:paramtypes", []),
     __metadata("design:returntype", Promise)
@@ -444,6 +493,10 @@ let GatewayService = GatewayService_1 = class GatewayService {
     async addTokens(tokenName, decimal, reserveId) {
         const queryRunner = this.getQueryRunner();
         try {
+            if (!decimal || !tokenName || !reserveId)
+                return;
+            if (decimal == undefined)
+                return;
             await queryRunner.startTransaction();
             const prepareObject = {
                 tokenName,
@@ -454,6 +507,9 @@ let GatewayService = GatewayService_1 = class GatewayService {
             const newToken = await tokenRepository.save(prepareObject);
             await queryRunner.commitTransaction();
             return newToken;
+        }
+        catch (e) {
+            this.logger.log("Errpr", e);
         }
         finally {
             await queryRunner.release();

@@ -120,6 +120,8 @@ export class GatewayService {
   async addTokens(tokenName: String, decimal: Number, reserveId: Number) {
     const queryRunner = this.getQueryRunner();
     try {
+      if (!decimal || !tokenName || !reserveId) return;
+      if (decimal == undefined) return; 
       await queryRunner.startTransaction();
 
       const prepareObject: any = {
@@ -137,6 +139,8 @@ export class GatewayService {
       await queryRunner.commitTransaction();
 
       return newToken; // Returning the result of the save operation
+    } catch (e) {
+        this.logger.log("Errpr", e)
     } finally {
       // Ensure that the queryRunner is always released
       await queryRunner.release();
