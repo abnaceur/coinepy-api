@@ -1,4 +1,4 @@
-import { Controller, Get, Req, Post, Body } from "@nestjs/common";
+import { Controller, Get, Req, Post, Body, Param } from "@nestjs/common";
 import { GatewayService } from "./gateway.service";
 import { SendEmailRequest } from "./dto/send-email.request";
 import { PairTokenDTO } from "./dto";
@@ -16,9 +16,11 @@ export class GatewayController {
     return this.gatewayService.add(request);
   }
 
-  @Get("/")
-  async getCoinList() {
-    return this.coinepyService.getAll();
+  @Get("/:page/:pageSize")
+  async getCoinList(
+    @Param('page') page: number, @Param('pageSize') pageSize: number
+  ) {
+    return this.coinepyService.getAll(page, pageSize);
   }
 
   @Get("calculate")

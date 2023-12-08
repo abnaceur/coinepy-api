@@ -12,7 +12,6 @@ export class GatewayService {
   private contract;
   private readonly logger = new Logger(GatewayService.name);
 
-
   constructor(
     private readonly datasource: DataSource,
     @InjectRepository(Pair)
@@ -223,6 +222,8 @@ export class GatewayService {
       // commit the transaction
       await queryRunner.commitTransaction();
       return existingReserve[0]; // Returning the result of the save operation
+    } catch (e) {
+      throw e;
     } finally {
       // Ensure that the queryRunner is always released
       await queryRunner.release();
@@ -253,7 +254,7 @@ export class GatewayService {
         reserve1: reserves._reserve1 ? reserves._reserve1.toString() : null,
       }; // Return the reserves or handle it as needed
     } catch (e) {
-      this.logger.log("Error getPairReserves", e)
+      this.logger.log("Error getPairReserves", e);
       // throw e;
     }
   }

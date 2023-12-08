@@ -40,7 +40,6 @@ let CoinepyService = CoinepyService_1 = class CoinepyService {
         this.mailingService = mailingService;
         this.gatewayService = gatewayService;
         this.logger = new common_1.Logger(CoinepyService_1.name);
-        this.checker = 1;
     }
     async getAllByTime(hour) {
         const fiveHoursAgo = new Date();
@@ -60,7 +59,8 @@ let CoinepyService = CoinepyService_1 = class CoinepyService {
         const initialPrice = parseFloat(prices[0].value);
         const finalPrice = parseFloat(prices[prices.length - 1].value);
         const percentageChange = ((finalPrice - initialPrice) / initialPrice) * 100;
-        return percentageChange;
+        const formattedPercentageChange = percentageChange.toFixed(4);
+        return parseFloat(formattedPercentageChange);
     }
     async getAllByTimeAndToken(hour, token) {
         const fiveHoursAgo = new Date();
@@ -82,12 +82,14 @@ let CoinepyService = CoinepyService_1 = class CoinepyService {
             msg: `Token ${token} not found.`,
         };
     }
-    async getAll() {
+    async getAll(page = 1, pageSize = 10) {
         const pairs = await this.gatewayRepository
             .createQueryBuilder("pair")
             .leftJoinAndSelect("pair.reserves", "reserve")
             .leftJoinAndSelect("reserve.prices", "price")
             .leftJoinAndSelect("reserve.tokens", "token")
+            .skip((page - 1) * pageSize)
+            .take(pageSize)
             .getMany();
         return pairs;
     }
@@ -108,7 +110,7 @@ let CoinepyService = CoinepyService_1 = class CoinepyService {
         return { code: 200, msg: "Price has been updatedw" };
     }
     async checkGrowthNotifictaion() {
-        let tokensPOriceBytime = await this.getAllByTime(2);
+        let tokensPOriceBytime = await this.getAllByTime(48);
         let growth = 0;
         if (tokensPOriceBytime.length > 0) {
             tokensPOriceBytime.forEach(async (pair) => {
@@ -128,11 +130,10 @@ let CoinepyService = CoinepyService_1 = class CoinepyService {
               ${pair.reserves[0].tokens[1].tokenName} in the last 5 hours is ${growth}`,
                         },
                     };
-                    if (this.checker == 1)
+                    if (growth >= 3)
                         this.mailingService.sendEmail(msgEmail);
-                    this.checker = 0;
                     this.logger.log(`Growth for token ${pair.reserves[0].tokens[0].tokenName} /
-            ${pair.reserves[0].tokens[1].tokenName} is ${growth}`);
+            ${pair.reserves[0].tokens[1].tokenName} is ${growth} %`);
                 }
                 else
                     this.logger.log("Error while retreiving price", pair);
@@ -147,7 +148,7 @@ let CoinepyService = CoinepyService_1 = class CoinepyService {
     }
 };
 __decorate([
-    (0, schedule_1.Cron)("* * * * * *"),
+    (0, schedule_1.Cron)("*/10 * * * *"),
     __metadata("design:type", Function),
     __metadata("design:paramtypes", []),
     __metadata("design:returntype", Promise)
@@ -209,8 +210,8 @@ let GatewayController = class GatewayController {
     async addNewCoin(request) {
         return this.gatewayService.add(request);
     }
-    async getCoinList() {
-        return this.coinepyService.getAll();
+    async getCoinList(page, pageSize) {
+        return this.coinepyService.getAll(page, pageSize);
     }
     async getCoinListCalculation() {
         return this.coinepyService.calculatePrice();
@@ -230,9 +231,11 @@ __decorate([
     __metadata("design:returntype", Promise)
 ], GatewayController.prototype, "addNewCoin", null);
 __decorate([
-    (0, common_1.Get)("/"),
+    (0, common_1.Get)("/:page/:pageSize"),
+    __param(0, (0, common_1.Param)('page')),
+    __param(1, (0, common_1.Param)('pageSize')),
     __metadata("design:type", Function),
-    __metadata("design:paramtypes", []),
+    __metadata("design:paramtypes", [Number, Number]),
     __metadata("design:returntype", Promise)
 ], GatewayController.prototype, "getCoinList", null);
 __decorate([
@@ -507,6 +510,9 @@ let GatewayService = GatewayService_1 = class GatewayService {
             const newReserve = await this.reserveRepository.save(existingReserve);
             await queryRunner.commitTransaction();
             return existingReserve[0];
+        }
+        catch (e) {
+            throw e;
         }
         finally {
             await queryRunner.release();

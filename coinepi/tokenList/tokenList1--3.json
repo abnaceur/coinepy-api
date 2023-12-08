@@ -1,0 +1,29 @@
+[
+  {
+    "pairAddress": "0x0eD7e52944161450477ee417DE9Cd3a859b14fD0",
+    "contractABI": "[{\"inputs\":[],\"payable\":false,\"stateMutability\":\"nonpayable\",\"type\":\"constructor\"}, ...]",
+    "token0": "Cake",
+    "token0Decimal": "18",
+    "token1": "WBNB",
+    "token1Decimal": "18",
+    "blockchain": "BSC"
+  },
+  {
+    "pairAddress": "0x58F876857a02D6762E0101bb5C46A8c1ED44Dc16",
+    "contractABI": "[{\"inputs\":[],\"payable\":false,\"stateMutability\":\"nonpayable\",\"type\":\"constructor\"}, ...]",
+    "token0": "WBNB",
+    "token0Decimal": "18",
+    "token1": "BUSD",
+    "token1Decimal": "18",
+    "blockchain": "BSC"
+  },
+  {
+    "pairAddress": "0x28415ff2C35b65B9E5c7de82126b4015ab9d031F",
+    "contractABI": "[{\"inputs\":[],\"payable\":false,\"stateMutability\":\"nonpayable\",\"type\":\"constructor\"}, ...]",
+    "token0": "ADA",
+    "token0Decimal": "18",
+    "token1": "WBNB",
+    "token1Decimal": "18",
+    "blockchain": "BSC"
+  }
+]

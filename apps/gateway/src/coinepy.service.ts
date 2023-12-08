@@ -42,14 +42,18 @@ export class CoinepyService {
     if (prices.length < 2) {
       return 0; // Not enough data to calculate percentage change
     }
-
+  
     const initialPrice = parseFloat(prices[0].value);
     const finalPrice = parseFloat(prices[prices.length - 1].value);
-
+  
     const percentageChange = ((finalPrice - initialPrice) / initialPrice) * 100;
-
-    return percentageChange;
+  
+    // Format the result to two decimal places
+    const formattedPercentageChange = percentageChange.toFixed(4);
+  
+    return parseFloat(formattedPercentageChange); // Convert the string back to a float
   }
+  
 
   async getAllByTimeAndToken(hour, token) {
     const fiveHoursAgo = new Date();
@@ -87,16 +91,19 @@ export class CoinepyService {
     };
   }
 
-  async getAll() {
+  async getAll(page = 1, pageSize = 10) {
     const pairs = await this.gatewayRepository
       .createQueryBuilder("pair")
       .leftJoinAndSelect("pair.reserves", "reserve")
       .leftJoinAndSelect("reserve.prices", "price")
       .leftJoinAndSelect("reserve.tokens", "token")
+      .skip((page - 1) * pageSize) // Calculate the number of items to skip based on the page and pageSize
+      .take(pageSize) // Set the number of items to return per page
       .getMany();
-
+  
     return pairs;
   }
+  
 
   async calculatePrice() {
     let pairsList = await this.getAll();
@@ -139,7 +146,7 @@ export class CoinepyService {
   }
 
   async checkGrowthNotifictaion() {
-    let tokensPOriceBytime = await this.getAllByTime(2);
+    let tokensPOriceBytime = await this.getAllByTime(48);
     let growth = 0;
     if (tokensPOriceBytime.length > 0) {
       tokensPOriceBytime.forEach(async (pair) => {
@@ -164,14 +171,14 @@ export class CoinepyService {
           if (growth >= 3) this.mailingService.sendEmail(msgEmail);
           this.logger.log(
             `Growth for token ${pair.reserves[0].tokens[0].tokenName} /
-            ${pair.reserves[0].tokens[1].tokenName} is ${growth}`
+            ${pair.reserves[0].tokens[1].tokenName} is ${growth} %`
           );
         } else this.logger.log("Error while retreiving price", pair);
       });
     }
   }
 
-  @Cron("* * * * * *") // Run every minute
+  @Cron("*/10 * * * *") // Run every minute
   async handleCron() {
     this.logger.log(
       "Cron job is running... a new coin price calculation will be executed"

@@ -1,0 +1,20 @@
+[
+  {
+    "pairAddress": "0xEBF5143f14fa63081954687a42C113464931497E",
+    "contractABI": "[{\"inputs\":[],\"payable\":false,\"stateMutability\":\"nonpayable\",\"type\":\"constructor\"}, ...]",
+    "token0": "FAIRDOGE",
+    "token0Decimal": "18",
+    "token1": "WBNB",
+    "token1Decimal": "18",
+    "blockchain": "BSC"
+  },
+  {
+    "pairAddress": "0x53025352f4203CcBDddcE7D23d55A940f5bab03C",
+    "contractABI": "[{\"inputs\":[],\"payable\":false,\"stateMutability\":\"nonpayable\",\"type\":\"constructor\"}, ...]",
+    "token0": "WBNB",
+    "token0Decimal": "18",
+    "token1": "SIKEMOON",
+    "token1Decimal": "4",
+    "blockchain": "BSC"
+  }
+]
