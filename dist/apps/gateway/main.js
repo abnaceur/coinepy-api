@@ -121,8 +121,9 @@ let CoinepyService = CoinepyService_1 = class CoinepyService {
                 .leftJoinAndSelect("reserve.tokens", "token")
                 .getMany();
             const delay = 1000;
-            const chunkSize = 2;
+            const chunkSize = 20;
             await this.runWithDelay(pairsList, delay, chunkSize, async (chunk) => {
+                console.log("chunk :", chunk.length);
                 const promises = chunk.map(async (pairToken, i) => {
                     let reserve0, reserve1 = null;
                     let results = await this.gatewayService.getPairReserves(pairToken);
@@ -132,6 +133,7 @@ let CoinepyService = CoinepyService_1 = class CoinepyService {
                                 pairToken.reserves[0].tokens[0]) {
                                 reserve0 = results.reserve0;
                                 reserve1 = results.reserve1;
+                                console.log("index", i);
                                 const token0Value = this.gatewayService.calculateWethBridgValues(reserve0, pairToken.reserves[0].tokens[0].decimal, reserve1, pairToken.reserves[0].tokens[1].decimal);
                                 await this.gatewayService.updateReserve(reserve0, reserve1, pairToken.id, pairToken.reserves[0].id);
                                 await this.gatewayService.savePrice(token0Value, pairToken.reserves[0].id);
@@ -146,7 +148,7 @@ let CoinepyService = CoinepyService_1 = class CoinepyService {
         }
     }
     async checkGrowthNotifictaion() {
-        let tokensPOriceBytime = await this.getAllByTime(5);
+        let tokensPOriceBytime = await this.getAllByTime(2);
         let growth = 0;
         let growthTokens = "";
         let isGrowth = false;
@@ -197,7 +199,7 @@ let CoinepyService = CoinepyService_1 = class CoinepyService {
     }
 };
 __decorate([
-    (0, schedule_1.Cron)("*/20 * * * *"),
+    (0, schedule_1.Cron)("*/30 * * * *"),
     __metadata("design:type", Function),
     __metadata("design:paramtypes", []),
     __metadata("design:returntype", Promise)

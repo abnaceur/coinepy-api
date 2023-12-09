@@ -133,9 +133,11 @@ export class CoinepyService {
         .getMany();
 
       const delay = 1000; // 1 seconds
-      const chunkSize = 2;
+      const chunkSize = 20;
 
       await this.runWithDelay(pairsList, delay, chunkSize, async (chunk) => {
+        console.log("chunk :", chunk.length);
+
         const promises = chunk.map(async (pairToken, i) => {
           let reserve0,
             reserve1 = null;
@@ -150,6 +152,7 @@ export class CoinepyService {
                 reserve0 = results.reserve0;
                 reserve1 = results.reserve1;
 
+                console.log("index", i)
                 const token0Value =
                   this.gatewayService.calculateWethBridgValues(
                     reserve0,
@@ -182,7 +185,7 @@ export class CoinepyService {
   }
 
   async checkGrowthNotifictaion() {
-    let tokensPOriceBytime = await this.getAllByTime(5);
+    let tokensPOriceBytime = await this.getAllByTime(2);
     let growth = 0;
     let growthTokens = "";
     let isGrowth = false;
@@ -234,7 +237,7 @@ export class CoinepyService {
   }
 
   // @Cron("* * * * * *") // Run every second
-  @Cron("*/20 * * * *") // Run every minute
+  @Cron("*/30 * * * *") // Run every minute
   async handleCron() {
     this.logger.log(
       "Cron job is running... a new coin price calculation will be executed"
