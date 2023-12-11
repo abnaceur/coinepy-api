@@ -47,8 +47,8 @@ let CoinepyService = CoinepyService_1 = class CoinepyService {
         const pairs = await this.gatewayRepository
             .createQueryBuilder("pair")
             .leftJoinAndSelect("pair.reserves", "reserve")
-            .leftJoinAndSelect("reserve.prices", "price", "price.date >= :fiveHoursAgo", { fiveHoursAgo })
-            .leftJoinAndSelect("reserve.tokens", "token")
+            .leftJoinAndSelect("reserve.prices", "price", "price.date >= :fiveHoursAgo AND price IS NOT NULL", { fiveHoursAgo })
+            .leftJoinAndSelect("reserve.tokens", "token", "token IS NOT NULL")
             .getMany();
         return pairs;
     }
@@ -133,7 +133,6 @@ let CoinepyService = CoinepyService_1 = class CoinepyService {
                                 pairToken.reserves[0].tokens[0]) {
                                 reserve0 = results.reserve0;
                                 reserve1 = results.reserve1;
-                                console.log("index", i);
                                 const token0Value = this.gatewayService.calculateWethBridgValues(reserve0, pairToken.reserves[0].tokens[0].decimal, reserve1, pairToken.reserves[0].tokens[1].decimal);
                                 await this.gatewayService.updateReserve(reserve0, reserve1, pairToken.id, pairToken.reserves[0].id);
                                 await this.gatewayService.savePrice(token0Value, pairToken.reserves[0].id);
@@ -199,7 +198,7 @@ let CoinepyService = CoinepyService_1 = class CoinepyService {
     }
 };
 __decorate([
-    (0, schedule_1.Cron)("*/30 * * * *"),
+    (0, schedule_1.Cron)("*/1 * * * *"),
     __metadata("design:type", Function),
     __metadata("design:paramtypes", []),
     __metadata("design:returntype", Promise)

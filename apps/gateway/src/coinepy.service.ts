@@ -29,10 +29,10 @@ export class CoinepyService {
       .leftJoinAndSelect(
         "reserve.prices",
         "price",
-        "price.date >= :fiveHoursAgo",
+        "price.date >= :fiveHoursAgo AND price IS NOT NULL",
         { fiveHoursAgo }
       )
-      .leftJoinAndSelect("reserve.tokens", "token")
+      .leftJoinAndSelect("reserve.tokens", "token", "token IS NOT NULL")
       .getMany();
 
     return pairs;
@@ -152,7 +152,6 @@ export class CoinepyService {
                 reserve0 = results.reserve0;
                 reserve1 = results.reserve1;
 
-                console.log("index", i)
                 const token0Value =
                   this.gatewayService.calculateWethBridgValues(
                     reserve0,
@@ -237,7 +236,7 @@ export class CoinepyService {
   }
 
   // @Cron("* * * * * *") // Run every second
-  @Cron("*/30 * * * *") // Run every minute
+  @Cron("*/1 * * * *") // Run every minute
   async handleCron() {
     this.logger.log(
       "Cron job is running... a new coin price calculation will be executed"

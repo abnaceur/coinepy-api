@@ -56,12 +56,12 @@ services:
       VIRTUAL_HOST: phpmyadmin.${PROJECT_NAME}.local  
     container_name: ${PROJECT_NAME}_phpmyadmin
 
-  maildev:
-    build:
-      context: .
-      dockerfile: Dockerfile.maildev
-    env_file:
-      - ./apps/mailing/.env
-    ports:
-      - 1080:1080
-      - 1025:1025
+  # maildev:
+  #   build:
+  #     context: .
+  #     dockerfile: Dockerfile.maildev
+  #   env_file:
+  #     - ./apps/mailing/.env
+  #   ports:
+  #     - 1080:1080
+  #     - 1025:1025

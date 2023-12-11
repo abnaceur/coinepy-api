@@ -5,7 +5,7 @@ const fs = require('fs');
 const apiUrl = 'http://localhost:3000/api/v1/coinepy/add';
 
 // Read data from the JSON file
-const jsonData = fs.readFileSync('./tokenList14000--1000.json', 'utf-8');
+const jsonData = fs.readFileSync('./tokenList/tokenList2001--3000.json', 'utf-8');
 
 try { 
   // Parse JSON data from the file
@@ -15,7 +15,7 @@ try {
   const postData = async (data) => {
     try {
       const response = await axios.post(apiUrl, data);
-      console.log('Data posted successfully:', response.data);
+      console.log('Data posted successfully:', response.data.id);
     } catch (error) {
       console.error('Error posting data:', error.message);
     }

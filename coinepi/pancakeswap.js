@@ -16,7 +16,7 @@ const pancakeFactoryContract = new web3.eth.Contract(
   pancakeFactoryAddress
 );
 
-let startingIndex = 145000;
+let startingIndex = 205000;
 const numberOfPairs = 1000;
 
 async function getAllPairs() {
