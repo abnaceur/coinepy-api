@@ -1,0 +1,40 @@
+import { Controller, Get, Req, Post, Body, Param } from "@nestjs/common";
+import { GatewayService } from "./gateway.service";
+import { SendEmailRequest } from "./dto/send-email.request";
+import { PairTokenDTO } from "./dto";
+import { CoinepyService } from "./coinepy.service";
+
+@Controller("coinepy")
+export class GatewayController {
+  constructor(
+    private readonly gatewayService: GatewayService,
+    private readonly coinepyService: CoinepyService
+  ) {}
+
+  @Post("add")
+  async addNewCoin(@Body() request: any) {
+    return this.gatewayService.add(request);
+  }
+
+  @Get("/:page/:pageSize")
+  async getCoinList(
+    @Param('page') page: number, @Param('pageSize') pageSize: number
+  ) {
+    return this.coinepyService.getAll(page, pageSize);
+  }
+
+  @Get("calculate")
+  async getCoinListCalculation() {
+    return this.coinepyService.calculatePrice();
+  }
+
+  @Post("hour")
+  async getCoinListByHour(@Body() request: any) {
+    return this.coinepyService.getAllByTime(request.hour);
+  }
+
+  @Post("hour/token")
+  async getCoinListByHourToken(@Body() request: any) {
+    return this.coinepyService.getAllByTimeAndToken(request.hour, request.token);
+  }
+}

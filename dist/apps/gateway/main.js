@@ -31,7 +31,6 @@ const gateway_repository_1 = __webpack_require__(/*! ./gateway.repository */ "./
 const entities_1 = __webpack_require__(/*! @app/common/entities */ "./libs/common/src/entities/index.ts");
 const typeorm_2 = __webpack_require__(/*! typeorm */ "typeorm");
 const gateway_service_1 = __webpack_require__(/*! ./gateway.service */ "./apps/gateway/src/gateway.service.ts");
-const schedule_1 = __webpack_require__(/*! @nestjs/schedule */ "@nestjs/schedule");
 const mailing_service_1 = __webpack_require__(/*! ./mailing/mailing.service */ "./apps/gateway/src/mailing/mailing.service.ts");
 let CoinepyService = CoinepyService_1 = class CoinepyService {
     constructor(datasource, gatewayRepository, mailingService, gatewayService) {
@@ -47,8 +46,8 @@ let CoinepyService = CoinepyService_1 = class CoinepyService {
         const pairs = await this.gatewayRepository
             .createQueryBuilder("pair")
             .leftJoinAndSelect("pair.reserves", "reserve")
-            .leftJoinAndSelect("reserve.prices", "price", "price.date >= :fiveHoursAgo AND price IS NOT NULL", { fiveHoursAgo })
-            .leftJoinAndSelect("reserve.tokens", "token", "token IS NOT NULL")
+            .leftJoinAndSelect("reserve.prices", "price", "price.date >= :fiveHoursAgo AND prices IS NOT NULL", { fiveHoursAgo })
+            .leftJoinAndSelect("reserve.tokens", "token", "tokens IS NOT NULL")
             .getMany();
         return pairs;
     }
@@ -123,7 +122,7 @@ let CoinepyService = CoinepyService_1 = class CoinepyService {
             const delay = 1000;
             const chunkSize = 20;
             await this.runWithDelay(pairsList, delay, chunkSize, async (chunk) => {
-                console.log("chunk :", chunk.length);
+                console.log("chunk 222:", chunk.length);
                 const promises = chunk.map(async (pairToken, i) => {
                     let reserve0, reserve1 = null;
                     let results = await this.gatewayService.getPairReserves(pairToken);
@@ -190,19 +189,7 @@ let CoinepyService = CoinepyService_1 = class CoinepyService {
             this.logger.log("Sending email ended...");
         }
     }
-    async handleCron() {
-        this.logger.log("Cron job is running... a new coin price calculation will be executed");
-        await this.calculatePrice();
-        await this.checkGrowthNotifictaion();
-        this.logger.log("Cron job finished task... a new coin price calculation has been executed");
-    }
 };
-__decorate([
-    (0, schedule_1.Cron)("*/1 * * * *"),
-    __metadata("design:type", Function),
-    __metadata("design:paramtypes", []),
-    __metadata("design:returntype", Promise)
-], CoinepyService.prototype, "handleCron", null);
 CoinepyService = CoinepyService_1 = __decorate([
     (0, common_1.Injectable)(),
     __param(1, (0, typeorm_1.InjectRepository)(entities_1.Pair)),
@@ -468,7 +455,7 @@ let GatewayService = GatewayService_1 = class GatewayService {
             return pariCreated;
         }
         catch (err) {
-            throw err;
+            this.logger.log('Error while adding new pair', err);
         }
     }
     async savePrice(value, reserveId) {
@@ -1377,7 +1364,8 @@ async function bootstrap() {
     app.setGlobalPrefix(apiVersion);
     app.useGlobalPipes(new common_1.ValidationPipe());
     const configService = app.get(config_1.ConfigService);
-    await app.listen(configService.get('PORT'));
+    await app.listen('3000');
+    common_1.Logger.log("Gatway is running on port ", configService.get('PORT'));
 }
 bootstrap();
 

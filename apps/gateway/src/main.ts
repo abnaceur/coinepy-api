@@ -1,4 +1,4 @@
-import { ValidationPipe } from '@nestjs/common';
+import { Logger, ValidationPipe } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { NestFactory } from '@nestjs/core';
 import { GatewayModule } from './gateway.module';
@@ -14,7 +14,8 @@ async function bootstrap() {
   app.useGlobalPipes(new ValidationPipe());
 
   const configService = app.get(ConfigService);
-  await app.listen(configService.get('PORT'));
+  await app.listen('3000');
+  Logger.log("Gatway is running on port ", configService.get('PORT')) 
 }
 
 bootstrap();

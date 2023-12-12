@@ -36,13 +36,13 @@
         "tsConfigPath": "libs/common/tsconfig.lib.json"
       }
     },
-    "coint-tracker": {
+    "coin-tracker": {
       "type": "application",
-      "root": "apps/coint-tracker",
+      "root": "apps/coin-tracker",
       "entryFile": "main",
-      "sourceRoot": "apps/coint-tracker/src",
+      "sourceRoot": "apps/coin-tracker/src",
       "compilerOptions": {
-        "tsConfigPath": "apps/coint-tracker/tsconfig.app.json"
+        "tsConfigPath": "apps/coin-tracker/tsconfig.app.json"
       }
     }
   }

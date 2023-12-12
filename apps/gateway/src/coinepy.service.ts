@@ -29,10 +29,10 @@ export class CoinepyService {
       .leftJoinAndSelect(
         "reserve.prices",
         "price",
-        "price.date >= :fiveHoursAgo AND price IS NOT NULL",
+        "price.date >= :fiveHoursAgo AND prices IS NOT NULL",
         { fiveHoursAgo }
       )
-      .leftJoinAndSelect("reserve.tokens", "token", "token IS NOT NULL")
+      .leftJoinAndSelect("reserve.tokens", "token", "tokens IS NOT NULL")
       .getMany();
 
     return pairs;
@@ -136,7 +136,7 @@ export class CoinepyService {
       const chunkSize = 20;
 
       await this.runWithDelay(pairsList, delay, chunkSize, async (chunk) => {
-        console.log("chunk :", chunk.length);
+        console.log("chunk 222:", chunk.length);
 
         const promises = chunk.map(async (pairToken, i) => {
           let reserve0,
@@ -236,19 +236,19 @@ export class CoinepyService {
   }
 
   // @Cron("* * * * * *") // Run every second
-  @Cron("*/1 * * * *") // Run every minute
-  async handleCron() {
-    this.logger.log(
-      "Cron job is running... a new coin price calculation will be executed"
-    );
-    // Call calculate price
-    await this.calculatePrice();
+  // @Cron("*/1 * * * *") // Run every minute
+  // async handleCron() {
+  //   this.logger.log(
+  //     "Cron job is running... a new coin price calculation will be executed"
+  //   );
+  //   // Call calculate price
+  //   await this.calculatePrice();
 
-    // Calculate growth Rate in the last 5 hours
-    await this.checkGrowthNotifictaion();
+  //   // Calculate growth Rate in the last 5 hours
+  //   await this.checkGrowthNotifictaion();
 
-    this.logger.log(
-      "Cron job finished task... a new coin price calculation has been executed"
-    );
-  }
+  //   this.logger.log(
+  //     "Cron job finished task... a new coin price calculation has been executed"
+  //   );
+  // }
 }

@@ -81,7 +81,8 @@ export class GatewayService {
       return pariCreated;
     } catch (err) {
       // Log or handle errors appropriately
-      throw err;
+      this.logger.log('Error while adding new pair', err)
+      // throw err;
     }
   }
 
