@@ -5,7 +5,7 @@ const fs = require('fs');
 const apiUrl = 'http://localhost:3000/api/v1/coinepy/add';
 
 // Read data from the JSON file
-const jsonData = fs.readFileSync('./tokenList/tokenList2001--3000.json', 'utf-8');
+const jsonData = fs.readFileSync('./tokenList/tokenList3400--3000.json', 'utf-8');
 
 try { 
   // Parse JSON data from the file

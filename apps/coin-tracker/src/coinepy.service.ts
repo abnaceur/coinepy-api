@@ -104,82 +104,98 @@ export class CoinepyService {
 
     return pairs;
   }
-
   async runWithDelay(pairsList, delay, chunkSize, callback) {
     let index = 0;
-
-    const intervalId = setInterval(async () => {
+  
+    const processChunk = async () => {
       const chunk = pairsList.slice(index, index + chunkSize);
       index += chunkSize;
-
-      if (chunk.length === 0) {
+  
+      console.log("Count :", index);
+  
+      if (chunk.length === 0 || index >= pairsList.length) {
+        this.logger.log("All pairs price has been calculated.");
         clearInterval(intervalId);
       } else {
-        await callback(chunk);
+        try {
+          await callback(chunk);
+        } catch (error) {
+          console.error("Error in callback:", error);
+          clearInterval(intervalId);
+        }
       }
-    }, delay);
+    };
+  
+    const intervalId = setInterval(processChunk, delay);
+  
+    // Process the initial chunk immediately
+    await processChunk();
   }
-
+  
   async calculatePrice() {
     try {
-      let pairsList = await this.gatewayRepository
+      const pairsList = await this.gatewayRepository
         .createQueryBuilder("pair")
         .leftJoinAndSelect("pair.reserves", "reserve")
         .leftJoinAndSelect("reserve.prices", "price")
         .leftJoinAndSelect("reserve.tokens", "token")
         .getMany();
-
-      const delay = 1000; // 1 seconds
+  
+      const delay = 1000; // 1 second
       const chunkSize = 20;
-
+  
+      console.log("pairsList :", pairsList.length);
+  
       await this.runWithDelay(pairsList, delay, chunkSize, async (chunk) => {
-        const promises = chunk.map(async (pairToken, i) => {
-          let reserve0,
-            reserve1 = null;
-          let results = await this.gatewayService.getPairReserves(pairToken);
-
-          if (results)
-            if (pairToken.reserves[0])
-              if (
-                pairToken.reserves[0].tokens[1] &&
-                pairToken.reserves[0].tokens[0]
-              ) {
+        const promises = chunk.map(async (pairToken) => {
+          try {
+            let reserve0, reserve1 = null;
+            let results = await this.gatewayService.getPairReserves(pairToken);
+  
+            if (results && pairToken.reserves[0]) {
+              const tokens = pairToken.reserves[0].tokens;
+              if (tokens[1] && tokens[0]) {
                 reserve0 = results.reserve0;
                 reserve1 = results.reserve1;
-
-                const token0Value =
-                  this.gatewayService.calculateWethBridgValues(
-                    reserve0,
-                    pairToken.reserves[0].tokens[0].decimal,
-                    reserve1,
-                    pairToken.reserves[0].tokens[1].decimal
-                  );
-
+  
+                const token0Value = this.gatewayService.calculateWethBridgValues(
+                  reserve0,
+                  tokens[0].decimal,
+                  reserve1,
+                  tokens[1].decimal
+                );
+  
                 await this.gatewayService.updateReserve(
                   reserve0,
                   reserve1,
                   pairToken.id,
                   pairToken.reserves[0].id
                 );
-
+  
                 await this.gatewayService.savePrice(
                   token0Value,
                   pairToken.reserves[0].id
                 );
               }
+            }
+          } catch (error) {
+            console.error("Error processing pair:", error);
+          }
         });
-
+  
         await Promise.all(promises);
       });
-
+  
       return { code: 200, msg: "Price has been updated" };
     } catch (e) {
-      return { code: 500, msg: e };
+      console.error("Error calculating price:", e);
+      return { code: 500, msg: "Internal server error" };
     }
   }
+    
 
   async checkGrowthNotifictaion() {
-    let tokensPOriceBytime = await this.getAllByTime(2);
+    let tokensPOriceBytime = await this.getAllByTime(5);
     let growth = 0;
     let growthTokens = "";
     let isGrowth = false;
@@ -232,7 +248,7 @@ export class CoinepyService {
   }
 
   // @Cron("* * * * * *") // Run every second
-  @Cron("*/1 * * * *") // Run every minute
+  @Cron("*/20 * * * *") // Run every minute
   async handleCron() {
     this.logger.log(
       "Cron job is running... a new coin price calculation will be executed"
