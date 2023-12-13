@@ -928,7 +928,7 @@ __decorate([
     __metadata("design:type", Number)
 ], Investment.prototype, "id", void 0);
 __decorate([
-    (0, typeorm_1.Column)(),
+    (0, typeorm_1.Column)({ name: 'invested_amount', nullable: true }),
     __metadata("design:type", String)
 ], Investment.prototype, "investedAmount", void 0);
 __decorate([
@@ -940,7 +940,7 @@ __decorate([
     __metadata("design:type", String)
 ], Investment.prototype, "cutLost", void 0);
 __decorate([
-    (0, typeorm_1.Column)(),
+    (0, typeorm_1.Column)({ name: 'retreived_amount', nullable: true }),
     __metadata("design:type", String)
 ], Investment.prototype, "retreivedAmount", void 0);
 __decorate([

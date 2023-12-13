@@ -40,6 +40,9 @@ let CoinepyService = CoinepyService_1 = class CoinepyService {
         this.gatewayService = gatewayService;
         this.logger = new common_1.Logger(CoinepyService_1.name);
     }
+    getQueryRunner() {
+        return this.datasource.createQueryRunner();
+    }
     async getAllByTime(hour) {
         const fiveHoursAgo = new Date();
         fiveHoursAgo.setHours(fiveHoursAgo.getHours() - hour);
@@ -189,6 +192,33 @@ let CoinepyService = CoinepyService_1 = class CoinepyService {
             this.logger.log("Sending email ended...");
         }
     }
+    async invest(request) {
+        const existingPair = await this.gatewayRepository.findOne({
+            where: { id: request.pair },
+        });
+        if (!existingPair) {
+            throw new Error("Pair does not exists");
+        }
+        const queryRunner = this.getQueryRunner();
+        try {
+            await queryRunner.startTransaction();
+            const { investedAmount, purchaseTokenPrice, cutLost, pair, } = request;
+            const prepareObject = {
+                investedAmount,
+                purchaseTokenPrice,
+                cutLost,
+                purchaseDate: Date.now(),
+                pairId: pair,
+            };
+            const investmentRepository = queryRunner.manager.getRepository(entities_1.Investment);
+            const newInvestment = await investmentRepository.save(prepareObject);
+            await queryRunner.commitTransaction();
+            return newInvestment;
+        }
+        finally {
+            await queryRunner.release();
+        }
+    }
 };
 CoinepyService = CoinepyService_1 = __decorate([
     (0, common_1.Injectable)(),
@@ -259,6 +289,9 @@ let GatewayController = class GatewayController {
     async getCoinListByHourToken(request) {
         return this.coinepyService.getAllByTimeAndToken(request.hour, request.token);
     }
+    async investInToken(request) {
+        return this.coinepyService.invest(request);
+    }
 };
 __decorate([
     (0, common_1.Post)("add"),
@@ -295,6 +328,13 @@ __decorate([
     __metadata("design:paramtypes", [Object]),
     __metadata("design:returntype", Promise)
 ], GatewayController.prototype, "getCoinListByHourToken", null);
+__decorate([
+    (0, common_1.Post)("invest"),
+    __param(0, (0, common_1.Body)()),
+    __metadata("design:type", Function),
+    __metadata("design:paramtypes", [Object]),
+    __metadata("design:returntype", Promise)
+], GatewayController.prototype, "investInToken", null);
 GatewayController = __decorate([
     (0, common_1.Controller)("coinepy"),
     __metadata("design:paramtypes", [typeof (_a = typeof gateway_service_1.GatewayService !== "undefined" && gateway_service_1.GatewayService) === "function" ? _a : Object, typeof (_b = typeof coinepy_service_1.CoinepyService !== "undefined" && coinepy_service_1.CoinepyService) === "function" ? _b : Object])
@@ -901,7 +941,7 @@ __decorate([
     __metadata("design:type", Number)
 ], Investment.prototype, "id", void 0);
 __decorate([
-    (0, typeorm_1.Column)(),
+    (0, typeorm_1.Column)({ name: 'invested_amount', nullable: true }),
     __metadata("design:type", String)
 ], Investment.prototype, "investedAmount", void 0);
 __decorate([
@@ -913,7 +953,7 @@ __decorate([
     __metadata("design:type", String)
 ], Investment.prototype, "cutLost", void 0);
 __decorate([
-    (0, typeorm_1.Column)(),
+    (0, typeorm_1.Column)({ name: 'retreived_amount', nullable: true }),
     __metadata("design:type", String)
 ], Investment.prototype, "retreivedAmount", void 0);
 __decorate([

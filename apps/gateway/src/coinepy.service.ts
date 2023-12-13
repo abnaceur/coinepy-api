@@ -1,7 +1,7 @@
 import { Injectable, Inject, Logger } from "@nestjs/common";
 import { InjectRepository } from "@nestjs/typeorm";
 import { GatewayRepository } from "./gateway.repository";
-import { Pair, Price, Reserve, Token } from "@app/common/entities";
+import { Investment, Pair, Price, Reserve, Token } from "@app/common/entities";
 import { DataSource } from "typeorm";
 import { GatewayService } from "./gateway.service";
 import { Cron } from "@nestjs/schedule";
@@ -18,6 +18,10 @@ export class CoinepyService {
     private readonly mailingService: MailingService,
     private readonly gatewayService: GatewayService
   ) {}
+
+  getQueryRunner() {
+    return this.datasource.createQueryRunner();
+  }
 
   async getAllByTime(hour) {
     const fiveHoursAgo = new Date();
@@ -232,6 +236,49 @@ export class CoinepyService {
       this.logger.log("Sending email started...");
       if (isGrowth) this.mailingService.sendEmail(msgEmail);
       this.logger.log("Sending email ended...");
+    }
+  }
+
+  async invest(request: any) {
+    const existingPair = await this.gatewayRepository.findOne({
+      where: { id: request.pair },
+    });
+
+    if (!existingPair) {
+      throw new Error("Pair does not exists");
+    }
+
+    const queryRunner = this.getQueryRunner();
+    try {
+      await queryRunner.startTransaction();
+      const {
+        investedAmount,
+        purchaseTokenPrice,
+        cutLost,
+        pair,
+      } = request;
+
+      const prepareObject: any = {
+        investedAmount,
+        purchaseTokenPrice,
+        cutLost,
+        purchaseDate: Date.now(),
+        pairId: pair,
+      };
+
+      // Assuming Pair is the correct entity for your case
+      const investmentRepository =
+        queryRunner.manager.getRepository(Investment);
+
+      const newInvestment = await investmentRepository.save(prepareObject);
+
+      // commit the transaction
+      await queryRunner.commitTransaction();
+
+      return newInvestment; // Returning the result of the save operation
+    } finally {
+      // Ensure that the queryRunner is always released
+      await queryRunner.release();
     }
   }
 

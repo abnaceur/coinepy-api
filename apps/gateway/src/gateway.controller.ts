@@ -37,4 +37,9 @@ export class GatewayController {
   async getCoinListByHourToken(@Body() request: any) {
     return this.coinepyService.getAllByTimeAndToken(request.hour, request.token);
   }
+
+  @Post("invest")
+  async investInToken(@Body() request: any) {
+    return this.coinepyService.invest(request);
+  }
 }

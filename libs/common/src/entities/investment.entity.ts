@@ -6,7 +6,7 @@ export class Investment {
   @PrimaryGeneratedColumn()
   id: number;
 
-  @Column()
+  @Column({ name: 'invested_amount', nullable: true })
   investedAmount: string;
 
   @Column()
@@ -15,7 +15,7 @@ export class Investment {
   @Column()
   cutLost: string;
 
-  @Column()
+  @Column({ name: 'retreived_amount', nullable: true })
   retreivedAmount: string;
 
   @Column()
