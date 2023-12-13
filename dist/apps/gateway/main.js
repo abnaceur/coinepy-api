@@ -353,7 +353,7 @@ GatewayModule = __decorate([
                 username: "root",
                 password: "root",
                 database: "coinepy",
-                entities: [entities_1.Pair, entities_1.Price, entities_1.Reserve, entities_1.Token],
+                entities: [entities_1.Pair, entities_1.Price, entities_1.Reserve, entities_1.Token, entities_1.Investment],
                 synchronize: true,
             }),
             typeorm_1.TypeOrmModule.forFeature([entities_1.Pair, entities_1.Price, entities_1.Reserve, entities_1.Token]),
@@ -448,8 +448,8 @@ let GatewayService = GatewayService_1 = class GatewayService {
             let pariCreated = await this.addNEwPair(request);
             const { reserve0, reserve1 } = await this.getPairReserves(request);
             const reservereCreated = await this.saveReserve(reserve0, reserve1, pariCreated.id);
-            await this.addTokens(request.token0, request.token0Decimal, reservereCreated.id);
-            await this.addTokens(request.token1, request.token1Decimal, reservereCreated.id);
+            await this.addTokens(request.token0, request.token0Decimal, request.token0Address, reservereCreated.id);
+            await this.addTokens(request.token1, request.token1Decimal, request.token1Address, reservereCreated.id);
             const token0Value = this.calculateWethBridgValues(reserve0, request.token0Decimal, reserve1, request.token1Decimal);
             let savedPrice = await this.savePrice(token0Value, reservereCreated.id);
             return pariCreated;
@@ -478,7 +478,7 @@ let GatewayService = GatewayService_1 = class GatewayService {
     calculateWethBridgValues(reserve0, yoken0Decimal, reserve1, reserve1Decimal) {
         return reserve1 / 10 ** reserve1Decimal / (reserve0 / 10 ** yoken0Decimal);
     }
-    async addTokens(tokenName, decimal, reserveId) {
+    async addTokens(tokenName, decimal, tokenAdress, reserveId) {
         const queryRunner = this.getQueryRunner();
         try {
             if (!decimal || !tokenName || !reserveId)
@@ -489,6 +489,7 @@ let GatewayService = GatewayService_1 = class GatewayService {
             const prepareObject = {
                 tokenName,
                 decimal,
+                tokenAdress,
                 reserve: reserveId,
             };
             const tokenRepository = queryRunner.manager.getRepository(entities_1.Token);
@@ -862,6 +863,67 @@ __exportStar(__webpack_require__(/*! ./pair.entity */ "./libs/common/src/entitie
 __exportStar(__webpack_require__(/*! ./price.entity */ "./libs/common/src/entities/price.entity.ts"), exports);
 __exportStar(__webpack_require__(/*! ./reserve.entity */ "./libs/common/src/entities/reserve.entity.ts"), exports);
 __exportStar(__webpack_require__(/*! ./token.entity */ "./libs/common/src/entities/token.entity.ts"), exports);
+__exportStar(__webpack_require__(/*! ./investment.entity */ "./libs/common/src/entities/investment.entity.ts"), exports);
+
+
+/***/ }),
+
+/***/ "./libs/common/src/entities/investment.entity.ts":
+/*!*******************************************************!*\
+  !*** ./libs/common/src/entities/investment.entity.ts ***!
+  \*******************************************************/
+/***/ (function(__unused_webpack_module, exports, __webpack_require__) {
+
+
+var __decorate = (this && this.__decorate) || function (decorators, target, key, desc) {
+    var c = arguments.length, r = c < 3 ? target : desc === null ? desc = Object.getOwnPropertyDescriptor(target, key) : desc, d;
+    if (typeof Reflect === "object" && typeof Reflect.decorate === "function") r = Reflect.decorate(decorators, target, key, desc);
+    else for (var i = decorators.length - 1; i >= 0; i--) if (d = decorators[i]) r = (c < 3 ? d(r) : c > 3 ? d(target, key, r) : d(target, key)) || r;
+    return c > 3 && r && Object.defineProperty(target, key, r), r;
+};
+var __metadata = (this && this.__metadata) || function (k, v) {
+    if (typeof Reflect === "object" && typeof Reflect.metadata === "function") return Reflect.metadata(k, v);
+};
+var _a;
+Object.defineProperty(exports, "__esModule", ({ value: true }));
+exports.Investment = void 0;
+const typeorm_1 = __webpack_require__(/*! typeorm */ "typeorm");
+const pair_entity_1 = __webpack_require__(/*! ./pair.entity */ "./libs/common/src/entities/pair.entity.ts");
+let Investment = class Investment {
+};
+__decorate([
+    (0, typeorm_1.PrimaryGeneratedColumn)(),
+    __metadata("design:type", Number)
+], Investment.prototype, "id", void 0);
+__decorate([
+    (0, typeorm_1.Column)(),
+    __metadata("design:type", String)
+], Investment.prototype, "investedAmount", void 0);
+__decorate([
+    (0, typeorm_1.Column)(),
+    __metadata("design:type", String)
+], Investment.prototype, "purchaseTokenPrice", void 0);
+__decorate([
+    (0, typeorm_1.Column)(),
+    __metadata("design:type", String)
+], Investment.prototype, "cutLost", void 0);
+__decorate([
+    (0, typeorm_1.Column)(),
+    __metadata("design:type", String)
+], Investment.prototype, "retreivedAmount", void 0);
+__decorate([
+    (0, typeorm_1.Column)(),
+    __metadata("design:type", String)
+], Investment.prototype, "purchaseDate", void 0);
+__decorate([
+    (0, typeorm_1.ManyToOne)(() => pair_entity_1.Pair, pair => pair.investments),
+    (0, typeorm_1.JoinColumn)({ name: 'pair_id' }),
+    __metadata("design:type", typeof (_a = typeof pair_entity_1.Pair !== "undefined" && pair_entity_1.Pair) === "function" ? _a : Object)
+], Investment.prototype, "pair", void 0);
+Investment = __decorate([
+    (0, typeorm_1.Entity)()
+], Investment);
+exports.Investment = Investment;
 
 
 /***/ }),
@@ -886,6 +948,7 @@ Object.defineProperty(exports, "__esModule", ({ value: true }));
 exports.Pair = void 0;
 const typeorm_1 = __webpack_require__(/*! typeorm */ "typeorm");
 const reserve_entity_1 = __webpack_require__(/*! ./reserve.entity */ "./libs/common/src/entities/reserve.entity.ts");
+const investment_entity_1 = __webpack_require__(/*! ./investment.entity */ "./libs/common/src/entities/investment.entity.ts");
 let Pair = class Pair {
 };
 __decorate([
@@ -901,6 +964,10 @@ __decorate([
     __metadata("design:type", String)
 ], Pair.prototype, "contractABI", void 0);
 __decorate([
+    (0, typeorm_1.Column)('text'),
+    __metadata("design:type", String)
+], Pair.prototype, "tokenAddress", void 0);
+__decorate([
     (0, typeorm_1.Column)(),
     __metadata("design:type", String)
 ], Pair.prototype, "blockchain", void 0);
@@ -909,6 +976,11 @@ __decorate([
     (0, typeorm_1.JoinColumn)({ name: 'reserve_ids' }),
     __metadata("design:type", Array)
 ], Pair.prototype, "reserves", void 0);
+__decorate([
+    (0, typeorm_1.OneToMany)(() => investment_entity_1.Investment, investment => investment.pair),
+    (0, typeorm_1.JoinColumn)({ name: 'investment_ids' }),
+    __metadata("design:type", Array)
+], Pair.prototype, "investments", void 0);
 Pair = __decorate([
     (0, typeorm_1.Entity)()
 ], Pair);
@@ -1056,6 +1128,10 @@ __decorate([
     (0, typeorm_1.Column)({ name: 'token_name' }),
     __metadata("design:type", String)
 ], Token.prototype, "tokenName", void 0);
+__decorate([
+    (0, typeorm_1.Column)({ name: 'token_address' }),
+    __metadata("design:type", String)
+], Token.prototype, "tokenAddress", void 0);
 __decorate([
     (0, typeorm_1.Column)(),
     __metadata("design:type", Number)

@@ -9,6 +9,9 @@ export class Token {
   @Column({ name: 'token_name' })
   tokenName: string;
 
+  @Column({ name: 'token_address' })
+  tokenAddress: string;
+
   @Column()
   decimal: number;
 

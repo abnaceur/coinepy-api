@@ -78,8 +78,10 @@ async function getAllPairs() {
         contractABI:
           '[{"inputs":[],"payable":false,"stateMutability":"nonpayable","type":"constructor"}, ...]',
         token0: token0Symbol,
+        token0Address,
         token0Decimal: token0Decimals,
         token1: token1Symbol,
+        token1Address,
         token1Decimal: token1Decimals,
         blockchain: "BSC",
       });
