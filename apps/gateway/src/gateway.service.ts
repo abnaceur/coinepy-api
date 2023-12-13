@@ -43,9 +43,9 @@ export class GatewayService {
 
       // Add new Paris
       let pariCreated = await this.addNEwPair(request);
-
+      
       // Get REserves
-      const { reserve0, reserve1 } = await this.getPairReserves(request);
+      const { reserve0, reserve1, token0Address, token1Address } = await this.getPairReserves(request);
 
       // save reserves
       const reservereCreated = await this.saveReserve(
@@ -58,14 +58,14 @@ export class GatewayService {
       await this.addTokens(
         request.token0,
         request.token0Decimal,
-        request.token0Address,
+        token0Address,
         reservereCreated.id
       );
 
       await this.addTokens(
         request.token1,
         request.token1Decimal,
-        request.token1Address,
+        token1Address,
         reservereCreated.id
       );
 
@@ -120,7 +120,7 @@ export class GatewayService {
   }
 
   // Save token
-  async addTokens(tokenName: String, decimal: Number, tokenAdress: string, reserveId: Number) {
+  async addTokens(tokenName: String, decimal: Number, tokenAddress: string, reserveId: Number) {
     const queryRunner = this.getQueryRunner();
     try {
       if (!decimal || !tokenName || !reserveId) return;
@@ -130,7 +130,7 @@ export class GatewayService {
       const prepareObject: any = {
         tokenName,
         decimal,
-        tokenAdress,
+        tokenAddress,
         reserve: reserveId, // Fix typo here
       };
 
@@ -144,7 +144,7 @@ export class GatewayService {
 
       return newToken; // Returning the result of the save operation
     } catch (e) {
-        this.logger.log("Errpr", e)
+        this.logger.log("Errpr addTokens", e)
     } finally {
       // Ensure that the queryRunner is always released
       await queryRunner.release();
@@ -160,6 +160,7 @@ export class GatewayService {
         pairAddress: request.pairAddress,
         contractABI: request.contractABI,
         reserves: [], // Fix typo here
+        investments: [],
         blockchain: request.blockchain,
       };
 
@@ -257,7 +258,12 @@ export class GatewayService {
       this.initContract(request);
       let reserves: any = await this.contract.methods.getReserves().call();
 
+      const token0Address = await this.contract.methods.token0().call();
+      const token1Address = await this.contract.methods.token1().call();
+
       return {
+        token0Address,
+        token1Address,
         reserve0: reserves._reserve0 ? reserves._reserve0.toString() : null,
         reserve1: reserves._reserve1 ? reserves._reserve1.toString() : null,
       }; // Return the reserves or handle it as needed

@@ -9,7 +9,7 @@ export class Token {
   @Column({ name: 'token_name' })
   tokenName: string;
 
-  @Column({ name: 'token_address' })
+  @Column({ name: 'token_address', nullable: true })
   tokenAddress: string;
 
   @Column()

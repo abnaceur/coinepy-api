@@ -446,10 +446,10 @@ let GatewayService = GatewayService_1 = class GatewayService {
                 throw new Error("Pair already exists");
             }
             let pariCreated = await this.addNEwPair(request);
-            const { reserve0, reserve1 } = await this.getPairReserves(request);
+            const { reserve0, reserve1, token0Address, token1Address } = await this.getPairReserves(request);
             const reservereCreated = await this.saveReserve(reserve0, reserve1, pariCreated.id);
-            await this.addTokens(request.token0, request.token0Decimal, request.token0Address, reservereCreated.id);
-            await this.addTokens(request.token1, request.token1Decimal, request.token1Address, reservereCreated.id);
+            await this.addTokens(request.token0, request.token0Decimal, token0Address, reservereCreated.id);
+            await this.addTokens(request.token1, request.token1Decimal, token1Address, reservereCreated.id);
             const token0Value = this.calculateWethBridgValues(reserve0, request.token0Decimal, reserve1, request.token1Decimal);
             let savedPrice = await this.savePrice(token0Value, reservereCreated.id);
             return pariCreated;
@@ -478,7 +478,7 @@ let GatewayService = GatewayService_1 = class GatewayService {
     calculateWethBridgValues(reserve0, yoken0Decimal, reserve1, reserve1Decimal) {
         return reserve1 / 10 ** reserve1Decimal / (reserve0 / 10 ** yoken0Decimal);
     }
-    async addTokens(tokenName, decimal, tokenAdress, reserveId) {
+    async addTokens(tokenName, decimal, tokenAddress, reserveId) {
         const queryRunner = this.getQueryRunner();
         try {
             if (!decimal || !tokenName || !reserveId)
@@ -489,7 +489,7 @@ let GatewayService = GatewayService_1 = class GatewayService {
             const prepareObject = {
                 tokenName,
                 decimal,
-                tokenAdress,
+                tokenAddress,
                 reserve: reserveId,
             };
             const tokenRepository = queryRunner.manager.getRepository(entities_1.Token);
@@ -498,7 +498,7 @@ let GatewayService = GatewayService_1 = class GatewayService {
             return newToken;
         }
         catch (e) {
-            this.logger.log("Errpr", e);
+            this.logger.log("Errpr addTokens", e);
         }
         finally {
             await queryRunner.release();
@@ -512,6 +512,7 @@ let GatewayService = GatewayService_1 = class GatewayService {
                 pairAddress: request.pairAddress,
                 contractABI: request.contractABI,
                 reserves: [],
+                investments: [],
                 blockchain: request.blockchain,
             };
             const pairRepository = queryRunner.manager.getRepository(entities_1.Pair);
@@ -574,7 +575,11 @@ let GatewayService = GatewayService_1 = class GatewayService {
             this.initProvider(request.blockchain);
             this.initContract(request);
             let reserves = await this.contract.methods.getReserves().call();
+            const token0Address = await this.contract.methods.token0().call();
+            const token1Address = await this.contract.methods.token1().call();
             return {
+                token0Address,
+                token1Address,
                 reserve0: reserves._reserve0 ? reserves._reserve0.toString() : null,
                 reserve1: reserves._reserve1 ? reserves._reserve1.toString() : null,
             };
@@ -964,10 +969,6 @@ __decorate([
     __metadata("design:type", String)
 ], Pair.prototype, "contractABI", void 0);
 __decorate([
-    (0, typeorm_1.Column)('text'),
-    __metadata("design:type", String)
-], Pair.prototype, "tokenAddress", void 0);
-__decorate([
     (0, typeorm_1.Column)(),
     __metadata("design:type", String)
 ], Pair.prototype, "blockchain", void 0);
@@ -1129,7 +1130,7 @@ __decorate([
     __metadata("design:type", String)
 ], Token.prototype, "tokenName", void 0);
 __decorate([
-    (0, typeorm_1.Column)({ name: 'token_address' }),
+    (0, typeorm_1.Column)({ name: 'token_address', nullable: true }),
     __metadata("design:type", String)
 ], Token.prototype, "tokenAddress", void 0);
 __decorate([

@@ -5,7 +5,7 @@ import { ConfigModule } from "@nestjs/config";
 import { RmqModule } from "@app/common";
 import { MAILING_SERVICE } from "./constants/services";
 import { TypeOrmModule } from "@nestjs/typeorm";
-import { Price, Pair, Reserve, Token } from "@app/common/entities";
+import { Price, Pair, Reserve, Token, Investment } from "@app/common/entities";
 import { GatewayRepository } from "./gateway.repository";
 import { CoinepyService } from "./coinepy.service";
 import { ScheduleModule } from "@nestjs/schedule";
@@ -30,7 +30,7 @@ import { MailingService } from "./mailing/mailing.service";
       username: "root",
       password: "root",
       database: "coinepy",
-      entities: [Pair, Price, Reserve, Token],
+      entities: [Pair, Price, Reserve, Token, Investment],
       synchronize: true,
     }),
     TypeOrmModule.forFeature([Pair, Price, Reserve, Token]),

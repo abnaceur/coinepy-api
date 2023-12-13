@@ -37,19 +37,25 @@ export class CoinepyService {
 
   calculateGrowthPercentage(prices) {
     if (prices.length < 2) {
-      return 0; // Not enough data to calculate percentage change
+        return 0; // Not enough data to calculate percentage change
     }
 
     const initialPrice = parseFloat(prices[0].value);
     const finalPrice = parseFloat(prices[prices.length - 1].value);
 
-    const percentageChange = ((finalPrice - initialPrice) / initialPrice) * 100;
+    if (initialPrice === 0) {
+        // Handle the case where the initial price is zero to avoid division by zero
+        return finalPrice === 0 ? 0 : -100;
+    }
+
+    const percentageChange = ((finalPrice - initialPrice) / Math.abs(initialPrice)) * 100;
 
     // Format the result to two decimal places
     const formattedPercentageChange = percentageChange.toFixed(4);
 
     return parseFloat(formattedPercentageChange); // Convert the string back to a float
-  }
+}
+
 
   async getAllByTimeAndToken(hour, token) {
     const fiveHoursAgo = new Date();
@@ -195,7 +201,7 @@ export class CoinepyService {
     
 
   async checkGrowthNotifictaion() {
-    let tokensPOriceBytime = await this.getAllByTime(5);
+    let tokensPOriceBytime = await this.getAllByTime(2);
     let growth = 0;
     let growthTokens = "";
     let isGrowth = false;
@@ -248,7 +254,7 @@ export class CoinepyService {
   }
 
   // @Cron("* * * * * *") // Run every second
-  @Cron("*/20 * * * *") // Run every minute
+  @Cron("*/5 * * * *") // Run every minute
   async handleCron() {
     this.logger.log(
       "Cron job is running... a new coin price calculation will be executed"

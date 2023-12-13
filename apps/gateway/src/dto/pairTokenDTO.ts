@@ -31,10 +31,6 @@ export class PairTokenDTO {
   @IsNotEmpty()
   token0: string;
 
-  @IsString()
-  @IsNotEmpty()
-  token0Address: string;
-
   @IsInt()
   @IsNotEmpty()
   token0Decimal: number;
@@ -42,10 +38,6 @@ export class PairTokenDTO {
   @IsString()
   @IsNotEmpty()
   token1: string;
-
-  @IsString()
-  @IsNotEmpty()
-  token1Address: string;
 
   @IsInt()
   @IsNotEmpty()

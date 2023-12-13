@@ -58,7 +58,10 @@ let CoinepyService = CoinepyService_1 = class CoinepyService {
         }
         const initialPrice = parseFloat(prices[0].value);
         const finalPrice = parseFloat(prices[prices.length - 1].value);
-        const percentageChange = ((finalPrice - initialPrice) / initialPrice) * 100;
+        if (initialPrice === 0) {
+            return finalPrice === 0 ? 0 : -100;
+        }
+        const percentageChange = ((finalPrice - initialPrice) / Math.abs(initialPrice)) * 100;
         const formattedPercentageChange = percentageChange.toFixed(4);
         return parseFloat(formattedPercentageChange);
     }
@@ -163,7 +166,7 @@ let CoinepyService = CoinepyService_1 = class CoinepyService {
         }
     }
     async checkGrowthNotifictaion() {
-        let tokensPOriceBytime = await this.getAllByTime(5);
+        let tokensPOriceBytime = await this.getAllByTime(2);
         let growth = 0;
         let growthTokens = "";
         let isGrowth = false;
@@ -215,7 +218,7 @@ let CoinepyService = CoinepyService_1 = class CoinepyService {
     }
 };
 __decorate([
-    (0, schedule_1.Cron)("*/20 * * * *"),
+    (0, schedule_1.Cron)("*/5 * * * *"),
     __metadata("design:type", Function),
     __metadata("design:paramtypes", []),
     __metadata("design:returntype", Promise)
@@ -383,7 +386,7 @@ GatewayModule = __decorate([
                 username: "root",
                 password: "root",
                 database: "coinepy",
-                entities: [entities_1.Pair, entities_1.Price, entities_1.Reserve, entities_1.Token],
+                entities: [entities_1.Pair, entities_1.Price, entities_1.Reserve, entities_1.Token, entities_1.Investment],
                 synchronize: true,
             }),
             typeorm_1.TypeOrmModule.forFeature([entities_1.Pair, entities_1.Price, entities_1.Reserve, entities_1.Token]),
@@ -892,6 +895,67 @@ __exportStar(__webpack_require__(/*! ./pair.entity */ "./libs/common/src/entitie
 __exportStar(__webpack_require__(/*! ./price.entity */ "./libs/common/src/entities/price.entity.ts"), exports);
 __exportStar(__webpack_require__(/*! ./reserve.entity */ "./libs/common/src/entities/reserve.entity.ts"), exports);
 __exportStar(__webpack_require__(/*! ./token.entity */ "./libs/common/src/entities/token.entity.ts"), exports);
+__exportStar(__webpack_require__(/*! ./investment.entity */ "./libs/common/src/entities/investment.entity.ts"), exports);
+
+
+/***/ }),
+
+/***/ "./libs/common/src/entities/investment.entity.ts":
+/*!*******************************************************!*\
+  !*** ./libs/common/src/entities/investment.entity.ts ***!
+  \*******************************************************/
+/***/ (function(__unused_webpack_module, exports, __webpack_require__) {
+
+
+var __decorate = (this && this.__decorate) || function (decorators, target, key, desc) {
+    var c = arguments.length, r = c < 3 ? target : desc === null ? desc = Object.getOwnPropertyDescriptor(target, key) : desc, d;
+    if (typeof Reflect === "object" && typeof Reflect.decorate === "function") r = Reflect.decorate(decorators, target, key, desc);
+    else for (var i = decorators.length - 1; i >= 0; i--) if (d = decorators[i]) r = (c < 3 ? d(r) : c > 3 ? d(target, key, r) : d(target, key)) || r;
+    return c > 3 && r && Object.defineProperty(target, key, r), r;
+};
+var __metadata = (this && this.__metadata) || function (k, v) {
+    if (typeof Reflect === "object" && typeof Reflect.metadata === "function") return Reflect.metadata(k, v);
+};
+var _a;
+Object.defineProperty(exports, "__esModule", ({ value: true }));
+exports.Investment = void 0;
+const typeorm_1 = __webpack_require__(/*! typeorm */ "typeorm");
+const pair_entity_1 = __webpack_require__(/*! ./pair.entity */ "./libs/common/src/entities/pair.entity.ts");
+let Investment = class Investment {
+};
+__decorate([
+    (0, typeorm_1.PrimaryGeneratedColumn)(),
+    __metadata("design:type", Number)
+], Investment.prototype, "id", void 0);
+__decorate([
+    (0, typeorm_1.Column)(),
+    __metadata("design:type", String)
+], Investment.prototype, "investedAmount", void 0);
+__decorate([
+    (0, typeorm_1.Column)(),
+    __metadata("design:type", String)
+], Investment.prototype, "purchaseTokenPrice", void 0);
+__decorate([
+    (0, typeorm_1.Column)(),
+    __metadata("design:type", String)
+], Investment.prototype, "cutLost", void 0);
+__decorate([
+    (0, typeorm_1.Column)(),
+    __metadata("design:type", String)
+], Investment.prototype, "retreivedAmount", void 0);
+__decorate([
+    (0, typeorm_1.Column)(),
+    __metadata("design:type", String)
+], Investment.prototype, "purchaseDate", void 0);
+__decorate([
+    (0, typeorm_1.ManyToOne)(() => pair_entity_1.Pair, pair => pair.investments),
+    (0, typeorm_1.JoinColumn)({ name: 'pair_id' }),
+    __metadata("design:type", typeof (_a = typeof pair_entity_1.Pair !== "undefined" && pair_entity_1.Pair) === "function" ? _a : Object)
+], Investment.prototype, "pair", void 0);
+Investment = __decorate([
+    (0, typeorm_1.Entity)()
+], Investment);
+exports.Investment = Investment;
 
 
 /***/ }),
@@ -916,6 +980,7 @@ Object.defineProperty(exports, "__esModule", ({ value: true }));
 exports.Pair = void 0;
 const typeorm_1 = __webpack_require__(/*! typeorm */ "typeorm");
 const reserve_entity_1 = __webpack_require__(/*! ./reserve.entity */ "./libs/common/src/entities/reserve.entity.ts");
+const investment_entity_1 = __webpack_require__(/*! ./investment.entity */ "./libs/common/src/entities/investment.entity.ts");
 let Pair = class Pair {
 };
 __decorate([
@@ -939,6 +1004,11 @@ __decorate([
     (0, typeorm_1.JoinColumn)({ name: 'reserve_ids' }),
     __metadata("design:type", Array)
 ], Pair.prototype, "reserves", void 0);
+__decorate([
+    (0, typeorm_1.OneToMany)(() => investment_entity_1.Investment, investment => investment.pair),
+    (0, typeorm_1.JoinColumn)({ name: 'investment_ids' }),
+    __metadata("design:type", Array)
+], Pair.prototype, "investments", void 0);
 Pair = __decorate([
     (0, typeorm_1.Entity)()
 ], Pair);
@@ -1086,6 +1156,10 @@ __decorate([
     (0, typeorm_1.Column)({ name: 'token_name' }),
     __metadata("design:type", String)
 ], Token.prototype, "tokenName", void 0);
+__decorate([
+    (0, typeorm_1.Column)({ name: 'token_address', nullable: true }),
+    __metadata("design:type", String)
+], Token.prototype, "tokenAddress", void 0);
 __decorate([
     (0, typeorm_1.Column)(),
     __metadata("design:type", Number)

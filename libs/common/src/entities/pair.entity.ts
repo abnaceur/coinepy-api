@@ -13,9 +13,6 @@ export class Pair {
   @Column('text') // Assuming contractABI is a JSON string
   contractABI: string;
 
-  @Column('text') // Assuming contractABI is a JSON string
-  tokenAddress: string;
-
   @Column()
   blockchain: string;
 
