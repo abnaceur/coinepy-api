@@ -254,7 +254,7 @@ export class CoinepyService {
   }
 
   // @Cron("* * * * * *") // Run every second
-  @Cron("*/5 * * * *") // Run every minute
+  @Cron("*/15 * * * *") // Run every minute
   async handleCron() {
     this.logger.log(
       "Cron job is running... a new coin price calculation will be executed"
