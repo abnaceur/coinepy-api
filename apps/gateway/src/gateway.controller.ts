@@ -1,7 +1,5 @@
 import { Controller, Get, Req, Post, Body, Param } from "@nestjs/common";
 import { GatewayService } from "./gateway.service";
-import { SendEmailRequest } from "./dto/send-email.request";
-import { PairTokenDTO } from "./dto";
 import { CoinepyService } from "./coinepy.service";
 
 @Controller("coinepy")
@@ -16,9 +14,10 @@ export class GatewayController {
     return this.gatewayService.add(request);
   }
 
-  @Get("/:page/:pageSize")
+  @Get("list/:page/:pageSize")
   async getCoinList(
-    @Param('page') page: number, @Param('pageSize') pageSize: number
+    @Param("page") page: number,
+    @Param("pageSize") pageSize: number
   ) {
     return this.coinepyService.getAll(page, pageSize);
   }
@@ -35,11 +34,24 @@ export class GatewayController {
 
   @Post("hour/token")
   async getCoinListByHourToken(@Body() request: any) {
-    return this.coinepyService.getAllByTimeAndToken(request.hour, request.token);
+    return this.coinepyService.getAllByTimeAndToken(
+      request.hour,
+      request.token
+    );
   }
 
   @Post("invest")
   async investInToken(@Body() request: any) {
     return this.coinepyService.invest(request);
+  }
+
+  @Get("invest/:pairId")
+  async getInvestInToken(@Param("pairId") pairID: number) {
+    return this.coinepyService.getInvestByPairId(pairID);
+  }
+
+  @Get("invest")
+  async getInvest() {
+    return this.coinepyService.getInvest();
   }
 }

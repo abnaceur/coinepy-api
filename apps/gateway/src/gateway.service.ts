@@ -5,6 +5,7 @@ import { Pair, Price, Reserve, Token } from "@app/common/entities";
 import { PairTokenDTO } from "./dto";
 import { DataSource, Repository } from "typeorm";
 import Web3 from "web3";
+import { contractABI } from "apps/coin-tracker/src/constants/services";
 
 @Injectable()
 export class GatewayService {
@@ -43,11 +44,28 @@ export class GatewayService {
 
       // Add new Paris
       let pariCreated = await this.addNEwPair(request);
-      
+
       // Get REserves
-      const { reserve0, reserve1, token0Address, token1Address } = await this.getPairReserves(request);
+      const {
+        reserve0,
+        reserve1,
+        token0Address,
+        token1Address,
+        token1Name,
+        token0Name,
+      } = await this.getPairReserves(request);
 
       // save reserves
+      if (
+        !reserve0 ||
+        reserve0 === undefined ||
+        !reserve1 ||
+        reserve1 === undefined ||
+        !token0Address ||
+        !token1Address
+      )
+        throw new Error("Failed to retreive Pair reserves!");
+
       const reservereCreated = await this.saveReserve(
         reserve0,
         reserve1,
@@ -59,14 +77,16 @@ export class GatewayService {
         request.token0,
         request.token0Decimal,
         token0Address,
-        reservereCreated.id
+        reservereCreated.id,
+        token0Name
       );
 
       await this.addTokens(
         request.token1,
         request.token1Decimal,
         token1Address,
-        reservereCreated.id
+        reservereCreated.id,
+        token1Name
       );
 
       // calculate price
@@ -80,10 +100,10 @@ export class GatewayService {
       // Save tokens
       let savedPrice = await this.savePrice(token0Value, reservereCreated.id);
 
-      return pariCreated;
+      return savedPrice;
     } catch (err) {
       // Log or handle errors appropriately
-      this.logger.log('Error while adding new pair', err)
+      this.logger.log("Error while adding new pair", err);
       // throw err;
     }
   }
@@ -120,14 +140,21 @@ export class GatewayService {
   }
 
   // Save token
-  async addTokens(tokenName: String, decimal: Number, tokenAddress: string, reserveId: Number) {
+  async addTokens(
+    tokenSymbol: String,
+    decimal: Number,
+    tokenAddress: string,
+    reserveId: Number,
+    tokenName: string
+  ) {
     const queryRunner = this.getQueryRunner();
     try {
       if (!decimal || !tokenName || !reserveId) return;
-      if (decimal == undefined) return; 
+      if (decimal == undefined) return;
       await queryRunner.startTransaction();
 
       const prepareObject: any = {
+        tokenSymbol,
         tokenName,
         decimal,
         tokenAddress,
@@ -144,7 +171,7 @@ export class GatewayService {
 
       return newToken; // Returning the result of the save operation
     } catch (e) {
-        this.logger.log("Errpr addTokens", e)
+      this.logger.log("Errpr addTokens", e);
     } finally {
       // Ensure that the queryRunner is always released
       await queryRunner.release();
@@ -245,7 +272,7 @@ export class GatewayService {
     );
   }
 
-  initContract({ contractABI, pairAddress }) {
+  initContract({ pairAddress }) {
     this.contract = new this.web3.eth.Contract(
       JSON.parse(contractABI),
       pairAddress
@@ -261,9 +288,16 @@ export class GatewayService {
       const token0Address = await this.contract.methods.token0().call();
       const token1Address = await this.contract.methods.token1().call();
 
+      const token0Name = await this.contract.methods.name().call();
+      const token1Name = await this.contract.methods.name().call();
+
+      if (!reserves._reserve0 || !reserves._reserve1)
+        throw new Error("Failed to retreive reserves");
       return {
         token0Address,
         token1Address,
+        token0Name,
+        token1Name,
         reserve0: reserves._reserve0 ? reserves._reserve0.toString() : null,
         reserve1: reserves._reserve1 ? reserves._reserve1.toString() : null,
       }; // Return the reserves or handle it as needed

@@ -22,40 +22,43 @@ export class CoinepyService {
   async getAllByTime(hour) {
     const fiveHoursAgo = new Date();
     fiveHoursAgo.setHours(fiveHoursAgo.getHours() - hour);
-  
+
     const pairs = await this.gatewayRepository
       .createQueryBuilder("pair")
       .leftJoinAndSelect("pair.reserves", "reserve")
-      .leftJoinAndSelect("reserve.prices", "price", "price.date >= :fiveHoursAgo", { fiveHoursAgo })
+      .leftJoinAndSelect(
+        "reserve.prices",
+        "price",
+        "price.date >= :fiveHoursAgo",
+        { fiveHoursAgo }
+      )
       .leftJoinAndSelect("reserve.tokens", "token")
       // .where("token.id IS NOT NULL AND price.id IS NOT NULL") // Add this condition for non-empty tokens and prices
       .getMany();
-  
+
     return pairs;
   }
-  
 
   calculateGrowthPercentage(prices) {
     if (prices.length < 2) {
-        return 0; // Not enough data to calculate percentage change
+      return 0; // Not enough data to calculate percentage change
     }
 
     const initialPrice = parseFloat(prices[0].value);
     const finalPrice = parseFloat(prices[prices.length - 1].value);
 
-    if (initialPrice === 0) {
-        // Handle the case where the initial price is zero to avoid division by zero
-        return finalPrice === 0 ? 0 : -100;
-    }
+    // const initialPrice = 0.00023243;
+    // const finalPrice = 0.00013243;
 
-    const percentageChange = ((finalPrice - initialPrice) / Math.abs(initialPrice)) * 100;
+    let percentageChange = ((finalPrice - initialPrice) / initialPrice) * 100;
+    // if (finalPrice < initialPrice) percentageChange *= -1;
 
     // Format the result to two decimal places
-    const formattedPercentageChange = percentageChange.toFixed(4);
+    let formattedPercentageChange = percentageChange.toFixed(4);
 
+    console.log("formattedPercentageChange :", formattedPercentageChange);
     return parseFloat(formattedPercentageChange); // Convert the string back to a float
-}
-
+  }
 
   async getAllByTimeAndToken(hour, token) {
     const fiveHoursAgo = new Date();
@@ -112,13 +115,13 @@ export class CoinepyService {
   }
   async runWithDelay(pairsList, delay, chunkSize, callback) {
     let index = 0;
-  
+
     const processChunk = async () => {
       const chunk = pairsList.slice(index, index + chunkSize);
       index += chunkSize;
-  
+
       console.log("Count :", index);
-  
+
       if (chunk.length === 0 || index >= pairsList.length) {
         this.logger.log("All pairs price has been calculated.");
         clearInterval(intervalId);
@@ -131,13 +134,13 @@ export class CoinepyService {
         }
       }
     };
-  
+
     const intervalId = setInterval(processChunk, delay);
-  
+
     // Process the initial chunk immediately
     await processChunk();
   }
-  
+
   async calculatePrice() {
     try {
       const pairsList = await this.gatewayRepository
@@ -146,38 +149,40 @@ export class CoinepyService {
         .leftJoinAndSelect("reserve.prices", "price")
         .leftJoinAndSelect("reserve.tokens", "token")
         .getMany();
-  
+
       const delay = 1000; // 1 second
       const chunkSize = 20;
-  
+
       console.log("pairsList :", pairsList.length);
-  
+
       await this.runWithDelay(pairsList, delay, chunkSize, async (chunk) => {
         const promises = chunk.map(async (pairToken) => {
           try {
-            let reserve0, reserve1 = null;
+            let reserve0,
+              reserve1 = null;
             let results = await this.gatewayService.getPairReserves(pairToken);
-  
+
             if (results && pairToken.reserves[0]) {
               const tokens = pairToken.reserves[0].tokens;
               if (tokens[1] && tokens[0]) {
                 reserve0 = results.reserve0;
                 reserve1 = results.reserve1;
-  
-                const token0Value = this.gatewayService.calculateWethBridgValues(
-                  reserve0,
-                  tokens[0].decimal,
-                  reserve1,
-                  tokens[1].decimal
-                );
-  
+
+                const token0Value =
+                  this.gatewayService.calculateWethBridgValues(
+                    reserve0,
+                    tokens[0].decimal,
+                    reserve1,
+                    tokens[1].decimal
+                  );
+
                 await this.gatewayService.updateReserve(
                   reserve0,
                   reserve1,
                   pairToken.id,
                   pairToken.reserves[0].id
                 );
-  
+
                 await this.gatewayService.savePrice(
                   token0Value,
                   pairToken.reserves[0].id
@@ -188,20 +193,19 @@ export class CoinepyService {
             console.error("Error processing pair:", error);
           }
         });
-  
+
         await Promise.all(promises);
       });
-  
+
       return { code: 200, msg: "Price has been updated" };
     } catch (e) {
       console.error("Error calculating price:", e);
       return { code: 500, msg: "Internal server error" };
     }
   }
-    
 
   async checkGrowthNotifictaion() {
-    let tokensPOriceBytime = await this.getAllByTime(2);
+    let tokensPOriceBytime = await this.getAllByTime(1);
     let growth = 0;
     let growthTokens = "";
     let isGrowth = false;
@@ -219,7 +223,10 @@ export class CoinepyService {
                   pair.reserves[0].prices
                 );
 
-                this.logger.log(`${idx}: - ${pair.reserves[0].tokens[0].tokenName} growth is `, growth);
+                this.logger.log(
+                  `${idx}: - ${pair.reserves[0].tokens[0].tokenName} growth is `,
+                  growth
+                );
                 if (growth >= 3) {
                   isGrowth = true;
                   growthTokens =
@@ -254,7 +261,7 @@ export class CoinepyService {
   }
 
   // @Cron("* * * * * *") // Run every second
-  @Cron("*/15 * * * *") // Run every minute
+  @Cron("*/30 * * * *") // Run every minute
   async handleCron() {
     this.logger.log(
       "Cron job is running... a new coin price calculation will be executed"

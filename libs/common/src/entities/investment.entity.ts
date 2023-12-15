@@ -11,7 +11,7 @@ export class Investment {
 
   @Column()
   purchaseTokenPrice: string;
-
+ 
   @Column()
   cutLost: string;
 

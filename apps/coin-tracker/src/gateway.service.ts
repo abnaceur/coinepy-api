@@ -5,6 +5,7 @@ import { Pair, Price, Reserve, Token } from "@app/common/entities";
 import { PairTokenDTO } from "./dto";
 import { DataSource, Repository } from "typeorm";
 import Web3 from "web3";
+import { contractABI } from "./constants/services";
 
 @Injectable()
 export class GatewayService {
@@ -240,7 +241,7 @@ export class GatewayService {
     );
   }
 
-  initContract({ contractABI, pairAddress }) {
+  initContract({ pairAddress }) {
     this.contract = new this.web3.eth.Contract(
       JSON.parse(contractABI),
       pairAddress

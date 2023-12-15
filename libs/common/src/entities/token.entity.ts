@@ -12,6 +12,9 @@ export class Token {
   @Column({ name: 'token_address', nullable: true })
   tokenAddress: string;
 
+  @Column({ name: 'token_symbol', nullable: true })
+  tokenSymbol: string;
+
   @Column()
   decimal: number;
 

@@ -1,4 +1,4 @@
-import { Injectable, Inject, Logger } from "@nestjs/common";
+import { Injectable, Inject, Logger, NotFoundException } from "@nestjs/common";
 import { InjectRepository } from "@nestjs/typeorm";
 import { GatewayRepository } from "./gateway.repository";
 import { Investment, Pair, Price, Reserve, Token } from "@app/common/entities";
@@ -239,6 +239,37 @@ export class CoinepyService {
     }
   }
 
+  async getInvest() {
+    const investments = await this.gatewayRepository
+      .createQueryBuilder("investment")
+      .leftJoinAndSelect("investment.pair", "pair")
+      .leftJoinAndSelect("pair.reserves", "reserve")
+      .leftJoinAndSelect("reserve.prices", "price")
+      .leftJoinAndSelect("reserve.tokens", "token", "tokens IS NOT NULL")
+      .getMany();
+
+    return investments;
+  }
+
+  async getInvestByPairId(pairId: number): Promise<Investment[]> {
+    const investments = await this.gatewayRepository
+      .createQueryBuilder("investment")
+      .leftJoinAndSelect("investment.pair", "pair")
+      .leftJoinAndSelect("pair.reserves", "reserve")
+      .leftJoinAndSelect("reserve.prices", "price")
+      .leftJoinAndSelect("reserve.tokens", "token", "tokens IS NOT NULL")
+      .where("pair.id = :pairId", { pairId })
+      .getMany();
+
+    if (!investments || investments.length === 0) {
+      throw new NotFoundException(
+        `No investments found for pair with id ${pairId}`
+      );
+    }
+
+    return investments;
+  }
+  
   async invest(request: any) {
     const existingPair = await this.gatewayRepository.findOne({
       where: { id: request.pair },
@@ -251,12 +282,7 @@ export class CoinepyService {
     const queryRunner = this.getQueryRunner();
     try {
       await queryRunner.startTransaction();
-      const {
-        investedAmount,
-        purchaseTokenPrice,
-        cutLost,
-        pair,
-      } = request;
+      const { investedAmount, purchaseTokenPrice, cutLost, pair } = request;
 
       const prepareObject: any = {
         investedAmount,
