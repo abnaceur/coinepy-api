@@ -14,7 +14,7 @@ async function bootstrap() {
   app.useGlobalPipes(new ValidationPipe());
 
   const configService = app.get(ConfigService);
-  await app.listen('3001');
+  await app.listen(4545);
   Logger.log("Cojn tracker is running on port ", configService.get('PORT')) 
 }
 

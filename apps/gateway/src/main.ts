@@ -14,7 +14,7 @@ async function bootstrap() {
   app.useGlobalPipes(new ValidationPipe());
 
   const configService = app.get(ConfigService);
-  await app.listen('3000');
+  await app.listen(2323);
   Logger.log("Gatway is running on port ", configService.get('PORT')) 
 }
 

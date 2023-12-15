@@ -8571,7 +8571,7 @@
   {
     "pairAddress": "0x81E88c23d64F83bD3611b22C75fA8ca160357864",
     "contractABI": "[{\"inputs\":[],\"payable\":false,\"stateMutability\":\"nonpayable\",\"type\":\"constructor\"}, ...]",
-    "token0": "ABN",
+    "token0": "root",
     "token0Address": "0x948cb0183f8FF41Be6bF8D9f12220715362952c7",
     "token0Decimal": "18",
     "token1": "WBNB",

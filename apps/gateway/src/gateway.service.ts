@@ -5,7 +5,7 @@ import { Pair, Price, Reserve, Token } from "@app/common/entities";
 import { PairTokenDTO } from "./dto";
 import { DataSource, Repository } from "typeorm";
 import Web3 from "web3";
-import { contractABI } from "apps/coin-tracker/src/constants/services";
+import { coinERC20Contract, contractABI } from "./constants/services";
 
 @Injectable()
 export class GatewayService {
@@ -272,7 +272,7 @@ export class GatewayService {
     );
   }
 
-  initContract({ pairAddress }) {
+  initContract(contractABI, { pairAddress }) {
     this.contract = new this.web3.eth.Contract(
       JSON.parse(contractABI),
       pairAddress
@@ -282,13 +282,16 @@ export class GatewayService {
   async getPairReserves(request: PairTokenDTO) {
     try {
       this.initProvider(request.blockchain);
-      this.initContract(request);
+      this.initContract(contractABI, request);
       let reserves: any = await this.contract.methods.getReserves().call();
 
       const token0Address = await this.contract.methods.token0().call();
       const token1Address = await this.contract.methods.token1().call();
 
+      // Get token names
+      this.initContract(coinERC20Contract, { pairAddress: token0Address });
       const token0Name = await this.contract.methods.name().call();
+      this.initContract(coinERC20Contract, { pairAddress: token1Address });
       const token1Name = await this.contract.methods.name().call();
 
       if (!reserves._reserve0 || !reserves._reserve1)
