@@ -43,16 +43,31 @@ let CoinepyService = CoinepyService_1 = class CoinepyService {
     getQueryRunner() {
         return this.datasource.createQueryRunner();
     }
-    async getAllByTime(hour) {
+    async getAllByTime(hour, page = 1, pageSize = 10) {
         const fiveHoursAgo = new Date();
         fiveHoursAgo.setHours(fiveHoursAgo.getHours() - hour);
-        const pairs = await this.gatewayRepository
+        const [pairs, total] = await this.gatewayRepository
             .createQueryBuilder("pair")
             .leftJoinAndSelect("pair.reserves", "reserve")
-            .leftJoinAndSelect("reserve.prices", "price", "price.date >= :fiveHoursAgo AND prices IS NOT NULL", { fiveHoursAgo })
-            .leftJoinAndSelect("reserve.tokens", "token", "tokens IS NOT NULL")
-            .getMany();
-        return pairs;
+            .leftJoinAndSelect("reserve.prices", "price", "price.date >= :fiveHoursAgo", { fiveHoursAgo })
+            .leftJoinAndSelect("reserve.tokens", "token")
+            .where("price.id IS NOT NULL")
+            .andWhere("reserve.id IS NOT NULL")
+            .andWhere("token.id IS NOT NULL")
+            .skip((page - 1) * pageSize)
+            .take(pageSize)
+            .getManyAndCount();
+        if (page === 0) {
+            page = 1;
+            pageSize = total;
+        }
+        const totalPages = Math.ceil(total / pageSize);
+        return {
+            pairs,
+            totalPages,
+            totalPairs: total,
+            currentPage: page,
+        };
     }
     calculateGrowthPercentage(prices) {
         if (prices.length < 2) {
@@ -72,6 +87,9 @@ let CoinepyService = CoinepyService_1 = class CoinepyService {
             .leftJoinAndSelect("pair.reserves", "reserve")
             .leftJoinAndSelect("reserve.prices", "price", "price.date >= :fiveHoursAgo", { fiveHoursAgo })
             .leftJoinAndSelect("reserve.tokens", "token", "token.tokenName = :token", { token })
+            .where("price.id IS NOT NULL")
+            .andWhere("reserve.id IS NOT NULL")
+            .andWhere("token.id IS NOT NULL")
             .getMany();
         let parsList = [];
         pairs.forEach((pair) => {
@@ -91,15 +109,24 @@ let CoinepyService = CoinepyService_1 = class CoinepyService {
         };
     }
     async getAll(page = 1, pageSize = 10) {
-        const pairs = await this.gatewayRepository
+        const [pairs, total] = await this.gatewayRepository
             .createQueryBuilder("pair")
             .leftJoinAndSelect("pair.reserves", "reserve")
             .leftJoinAndSelect("reserve.prices", "price")
             .leftJoinAndSelect("reserve.tokens", "token")
+            .where("price.id IS NOT NULL")
+            .andWhere("reserve.id IS NOT NULL")
+            .andWhere("token.id IS NOT NULL")
             .skip((page - 1) * pageSize)
             .take(pageSize)
-            .getMany();
-        return pairs;
+            .getManyAndCount();
+        const totalPages = Math.ceil(total / pageSize);
+        return {
+            pairs,
+            totalPages,
+            totalPairs: total,
+            currentPage: page,
+        };
     }
     async runWithDelay(pairsList, delay, chunkSize, callback) {
         let index = 0;
@@ -121,6 +148,9 @@ let CoinepyService = CoinepyService_1 = class CoinepyService {
                 .leftJoinAndSelect("pair.reserves", "reserve")
                 .leftJoinAndSelect("reserve.prices", "price")
                 .leftJoinAndSelect("reserve.tokens", "token")
+                .where("price.id IS NOT NULL")
+                .andWhere("reserve.id IS NOT NULL")
+                .andWhere("token.id IS NOT NULL")
                 .getMany();
             const delay = 1000;
             const chunkSize = 20;
@@ -149,12 +179,13 @@ let CoinepyService = CoinepyService_1 = class CoinepyService {
         }
     }
     async checkGrowthNotifictaion() {
-        let tokensPOriceBytime = await this.getAllByTime(2);
+        var _a;
+        let tokensPOriceBytime = await this.getAllByTime(2, 0);
         let growth = 0;
         let growthTokens = "";
         let isGrowth = false;
-        if (tokensPOriceBytime.length > 0) {
-            tokensPOriceBytime.forEach(async (pair) => {
+        if (((_a = tokensPOriceBytime.pairs) === null || _a === void 0 ? void 0 : _a.length) > 0) {
+            tokensPOriceBytime.pairs.forEach(async (pair) => {
                 if (pair.reserves[0])
                     if (pair.reserves[0].tokens[0] && pair.reserves[0].tokens[1])
                         if (pair.reserves[0].tokens[0].tokenName &&
@@ -198,7 +229,7 @@ let CoinepyService = CoinepyService_1 = class CoinepyService {
             .leftJoinAndSelect("investment.pair", "pair")
             .leftJoinAndSelect("pair.reserves", "reserve")
             .leftJoinAndSelect("reserve.prices", "price")
-            .leftJoinAndSelect("reserve.tokens", "token", "tokens IS NOT NULL")
+            .leftJoinAndSelect("reserve.tokens", "token")
             .getMany();
         return investments;
     }
@@ -309,8 +340,9 @@ let GatewayController = class GatewayController {
     async getCoinListCalculation() {
         return this.coinepyService.calculatePrice();
     }
-    async getCoinListByHour(request) {
-        return this.coinepyService.getAllByTime(request.hour);
+    async getCoinListByHour(hour, page, pageSize) {
+        console.log("pageSize ====:", pageSize);
+        return this.coinepyService.getAllByTime(hour, page, pageSize);
     }
     async getCoinListByHourToken(request) {
         return this.coinepyService.getAllByTimeAndToken(request.hour, request.token);
@@ -347,10 +379,12 @@ __decorate([
     __metadata("design:returntype", Promise)
 ], GatewayController.prototype, "getCoinListCalculation", null);
 __decorate([
-    (0, common_1.Post)("hour"),
-    __param(0, (0, common_1.Body)()),
+    (0, common_1.Get)("hour/:hour/:page/:pageSize"),
+    __param(0, (0, common_1.Param)("hour")),
+    __param(1, (0, common_1.Param)("page")),
+    __param(2, (0, common_1.Param)("pageSize")),
     __metadata("design:type", Function),
-    __metadata("design:paramtypes", [Object]),
+    __metadata("design:paramtypes", [Number, Number, Number]),
     __metadata("design:returntype", Promise)
 ], GatewayController.prototype, "getCoinListByHour", null);
 __decorate([
@@ -435,7 +469,7 @@ GatewayModule = __decorate([
                 type: "mysql",
                 host: "localhost",
                 port: 3306,
-                username: "root",
+                username: "abn",
                 password: "root",
                 database: "coinepy",
                 entities: [entities_1.Pair, entities_1.Price, entities_1.Reserve, entities_1.Token, entities_1.Investment],
@@ -1543,12 +1577,13 @@ const core_1 = __webpack_require__(/*! @nestjs/core */ "@nestjs/core");
 const gateway_module_1 = __webpack_require__(/*! ./gateway.module */ "./apps/gateway/src/gateway.module.ts");
 async function bootstrap() {
     const app = await core_1.NestFactory.create(gateway_module_1.GatewayModule);
+    app.enableCors();
     const apiVersion = 'api/v1';
     app.setGlobalPrefix(apiVersion);
     app.useGlobalPipes(new common_1.ValidationPipe());
     const configService = app.get(config_1.ConfigService);
     await app.listen(2323);
-    common_1.Logger.log("Gatway is running on port ", configService.get('PORT'));
+    common_1.Logger.log("Gateway is running on port ", configService.get('PORT'));
 }
 bootstrap();
 

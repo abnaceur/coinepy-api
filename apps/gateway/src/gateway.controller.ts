@@ -27,9 +27,14 @@ export class GatewayController {
     return this.coinepyService.calculatePrice();
   }
 
-  @Post("hour")
-  async getCoinListByHour(@Body() request: any) {
-    return this.coinepyService.getAllByTime(request.hour);
+  @Get("hour/:hour/:page/:pageSize")
+  async getCoinListByHour(
+    @Param("hour") hour: number,
+    @Param("page") page: number,
+    @Param("pageSize") pageSize: number
+  ) {
+    console.log("pageSize ====:", pageSize);
+    return this.coinepyService.getAllByTime(hour, page, pageSize);
   }
 
   @Post("hour/token")

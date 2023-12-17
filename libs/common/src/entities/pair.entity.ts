@@ -18,7 +18,7 @@ export class Pair {
 
   @OneToMany(() => Reserve, reserve => reserve.pair)
   @JoinColumn({ name: 'reserve_ids' })
-  reserves: Reserve[];
+  reserves: Reserve[]; 
 
   @OneToMany(() => Investment, investment => investment.pair)
   @JoinColumn({ name: 'investment_ids' })

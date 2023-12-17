@@ -27,7 +27,7 @@ import { MailingService } from "./mailing/mailing.service";
       type: "mysql",
       host: "localhost",
       port: 3306,
-      username: "root",
+      username: "abn",
       password: "root",
       database: "coinepy",
       entities: [Pair, Price, Reserve, Token, Investment],

@@ -23,23 +23,40 @@ export class CoinepyService {
     return this.datasource.createQueryRunner();
   }
 
-  async getAllByTime(hour) {
+  async getAllByTime(hour, page = 1, pageSize = 10) {
     const fiveHoursAgo = new Date();
     fiveHoursAgo.setHours(fiveHoursAgo.getHours() - hour);
 
-    const pairs = await this.gatewayRepository
+    const [pairs, total] = await this.gatewayRepository
       .createQueryBuilder("pair")
       .leftJoinAndSelect("pair.reserves", "reserve")
       .leftJoinAndSelect(
         "reserve.prices",
         "price",
-        "price.date >= :fiveHoursAgo AND prices IS NOT NULL",
+        "price.date >= :fiveHoursAgo",
         { fiveHoursAgo }
       )
-      .leftJoinAndSelect("reserve.tokens", "token", "tokens IS NOT NULL")
-      .getMany();
+      .leftJoinAndSelect("reserve.tokens", "token")
+      .where("price.id IS NOT NULL")
+      .andWhere("reserve.id IS NOT NULL")
+      .andWhere("token.id IS NOT NULL")
+      .skip((page - 1) * pageSize)
+      .take(pageSize)
+      .getManyAndCount();
 
-    return pairs;
+    if (page === 0) {
+      page = 1;
+      pageSize = total;
+    }
+
+    const totalPages = Math.ceil(total / pageSize);
+
+    return {
+      pairs,
+      totalPages,
+      totalPairs: total,
+      currentPage: page,
+    };
   }
 
   calculateGrowthPercentage(prices) {
@@ -77,6 +94,9 @@ export class CoinepyService {
         "token.tokenName = :token",
         { token }
       )
+      .where("price.id IS NOT NULL") // Assuming price has an 'id' column, adjust as needed
+      .andWhere("reserve.id IS NOT NULL")
+      .andWhere("token.id IS NOT NULL") // Assuming token has an 'id' column, adjust as needed
       .getMany();
 
     let parsList = [];
@@ -100,16 +120,26 @@ export class CoinepyService {
   }
 
   async getAll(page = 1, pageSize = 10) {
-    const pairs = await this.gatewayRepository
+    const [pairs, total] = await this.gatewayRepository
       .createQueryBuilder("pair")
       .leftJoinAndSelect("pair.reserves", "reserve")
       .leftJoinAndSelect("reserve.prices", "price")
       .leftJoinAndSelect("reserve.tokens", "token")
-      .skip((page - 1) * pageSize) // Calculate the number of items to skip based on the page and pageSize
-      .take(pageSize) // Set the number of items to return per page
-      .getMany();
+      .where("price.id IS NOT NULL")
+      .andWhere("reserve.id IS NOT NULL")
+      .andWhere("token.id IS NOT NULL")
+      .skip((page - 1) * pageSize)
+      .take(pageSize)
+      .getManyAndCount(); // getManyAndCount returns an array [results, total]
 
-    return pairs;
+    const totalPages = Math.ceil(total / pageSize);
+
+    return {
+      pairs,
+      totalPages,
+      totalPairs: total,
+      currentPage: page,
+    };
   }
 
   async runWithDelay(pairsList, delay, chunkSize, callback) {
@@ -134,6 +164,9 @@ export class CoinepyService {
         .leftJoinAndSelect("pair.reserves", "reserve")
         .leftJoinAndSelect("reserve.prices", "price")
         .leftJoinAndSelect("reserve.tokens", "token")
+        .where("price.id IS NOT NULL")
+        .andWhere("reserve.id IS NOT NULL")
+        .andWhere("token.id IS NOT NULL")
         .getMany();
 
       const delay = 1000; // 1 seconds
@@ -188,13 +221,13 @@ export class CoinepyService {
   }
 
   async checkGrowthNotifictaion() {
-    let tokensPOriceBytime = await this.getAllByTime(2);
+    let tokensPOriceBytime = await this.getAllByTime(2, 0);
     let growth = 0;
     let growthTokens = "";
     let isGrowth = false;
 
-    if (tokensPOriceBytime.length > 0) {
-      tokensPOriceBytime.forEach(async (pair) => {
+    if (tokensPOriceBytime.pairs?.length > 0) {
+      tokensPOriceBytime.pairs.forEach(async (pair) => {
         if (pair.reserves[0])
           if (pair.reserves[0].tokens[0] && pair.reserves[0].tokens[1])
             if (
@@ -245,7 +278,7 @@ export class CoinepyService {
       .leftJoinAndSelect("investment.pair", "pair")
       .leftJoinAndSelect("pair.reserves", "reserve")
       .leftJoinAndSelect("reserve.prices", "price")
-      .leftJoinAndSelect("reserve.tokens", "token", "tokens IS NOT NULL")
+      .leftJoinAndSelect("reserve.tokens", "token")
       .getMany();
 
     return investments;
@@ -269,7 +302,7 @@ export class CoinepyService {
 
     return investments;
   }
-  
+
   async invest(request: any) {
     const existingPair = await this.gatewayRepository.findOne({
       where: { id: request.pair },
