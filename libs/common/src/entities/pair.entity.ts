@@ -1,6 +1,7 @@
 import { Entity, Column, PrimaryGeneratedColumn, OneToMany, JoinColumn } from 'typeorm';
 import { Reserve } from './reserve.entity';
 import { Investment } from './investment.entity';
+import { WatchList } from './watch-list.entity';
 
 @Entity()
 export class Pair {
@@ -23,5 +24,9 @@ export class Pair {
   @OneToMany(() => Investment, investment => investment.pair)
   @JoinColumn({ name: 'investment_ids' })
   investments: Investment[];
+
+  @OneToMany(() => WatchList, watchList => watchList.pair)
+  @JoinColumn({ name: 'reserve_ids' })
+  watchlist: WatchList[];  
 }
  

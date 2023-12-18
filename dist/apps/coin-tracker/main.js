@@ -386,7 +386,7 @@ GatewayModule = __decorate([
                 username: "abn",
                 password: "root",
                 database: "coinepy",
-                entities: [entities_1.Pair, entities_1.Price, entities_1.Reserve, entities_1.Token, entities_1.Investment],
+                entities: [entities_1.WatchList, entities_1.Pair, entities_1.Price, entities_1.Reserve, entities_1.Token, entities_1.Investment],
                 synchronize: true,
             }),
             typeorm_1.TypeOrmModule.forFeature([entities_1.Pair, entities_1.Price, entities_1.Reserve, entities_1.Token]),
@@ -897,6 +897,7 @@ __exportStar(__webpack_require__(/*! ./price.entity */ "./libs/common/src/entiti
 __exportStar(__webpack_require__(/*! ./reserve.entity */ "./libs/common/src/entities/reserve.entity.ts"), exports);
 __exportStar(__webpack_require__(/*! ./token.entity */ "./libs/common/src/entities/token.entity.ts"), exports);
 __exportStar(__webpack_require__(/*! ./investment.entity */ "./libs/common/src/entities/investment.entity.ts"), exports);
+__exportStar(__webpack_require__(/*! ./watch-list.entity */ "./libs/common/src/entities/watch-list.entity.ts"), exports);
 
 
 /***/ }),
@@ -982,6 +983,7 @@ exports.Pair = void 0;
 const typeorm_1 = __webpack_require__(/*! typeorm */ "typeorm");
 const reserve_entity_1 = __webpack_require__(/*! ./reserve.entity */ "./libs/common/src/entities/reserve.entity.ts");
 const investment_entity_1 = __webpack_require__(/*! ./investment.entity */ "./libs/common/src/entities/investment.entity.ts");
+const watch_list_entity_1 = __webpack_require__(/*! ./watch-list.entity */ "./libs/common/src/entities/watch-list.entity.ts");
 let Pair = class Pair {
 };
 __decorate([
@@ -1010,6 +1012,11 @@ __decorate([
     (0, typeorm_1.JoinColumn)({ name: 'investment_ids' }),
     __metadata("design:type", Array)
 ], Pair.prototype, "investments", void 0);
+__decorate([
+    (0, typeorm_1.OneToMany)(() => watch_list_entity_1.WatchList, watchList => watchList.pair),
+    (0, typeorm_1.JoinColumn)({ name: 'reserve_ids' }),
+    __metadata("design:type", Array)
+], Pair.prototype, "watchlist", void 0);
 Pair = __decorate([
     (0, typeorm_1.Entity)()
 ], Pair);
@@ -1178,6 +1185,50 @@ Token = __decorate([
     (0, typeorm_1.Entity)()
 ], Token);
 exports.Token = Token;
+
+
+/***/ }),
+
+/***/ "./libs/common/src/entities/watch-list.entity.ts":
+/*!*******************************************************!*\
+  !*** ./libs/common/src/entities/watch-list.entity.ts ***!
+  \*******************************************************/
+/***/ (function(__unused_webpack_module, exports, __webpack_require__) {
+
+
+var __decorate = (this && this.__decorate) || function (decorators, target, key, desc) {
+    var c = arguments.length, r = c < 3 ? target : desc === null ? desc = Object.getOwnPropertyDescriptor(target, key) : desc, d;
+    if (typeof Reflect === "object" && typeof Reflect.decorate === "function") r = Reflect.decorate(decorators, target, key, desc);
+    else for (var i = decorators.length - 1; i >= 0; i--) if (d = decorators[i]) r = (c < 3 ? d(r) : c > 3 ? d(target, key, r) : d(target, key)) || r;
+    return c > 3 && r && Object.defineProperty(target, key, r), r;
+};
+var __metadata = (this && this.__metadata) || function (k, v) {
+    if (typeof Reflect === "object" && typeof Reflect.metadata === "function") return Reflect.metadata(k, v);
+};
+var _a, _b;
+Object.defineProperty(exports, "__esModule", ({ value: true }));
+exports.WatchList = void 0;
+const typeorm_1 = __webpack_require__(/*! typeorm */ "typeorm");
+const pair_entity_1 = __webpack_require__(/*! ./pair.entity */ "./libs/common/src/entities/pair.entity.ts");
+let WatchList = class WatchList {
+};
+__decorate([
+    (0, typeorm_1.PrimaryGeneratedColumn)(),
+    __metadata("design:type", Number)
+], WatchList.prototype, "id", void 0);
+__decorate([
+    (0, typeorm_1.ManyToOne)(() => pair_entity_1.Pair, pair => pair.watchlist),
+    (0, typeorm_1.JoinColumn)({ name: 'pair_id' }),
+    __metadata("design:type", typeof (_a = typeof pair_entity_1.Pair !== "undefined" && pair_entity_1.Pair) === "function" ? _a : Object)
+], WatchList.prototype, "pair", void 0);
+__decorate([
+    (0, typeorm_1.Column)({ type: 'timestamp', default: () => 'CURRENT_TIMESTAMP' }),
+    __metadata("design:type", typeof (_b = typeof Date !== "undefined" && Date) === "function" ? _b : Object)
+], WatchList.prototype, "date", void 0);
+WatchList = __decorate([
+    (0, typeorm_1.Entity)()
+], WatchList);
+exports.WatchList = WatchList;
 
 
 /***/ }),
@@ -1469,12 +1520,13 @@ const core_1 = __webpack_require__(/*! @nestjs/core */ "@nestjs/core");
 const gateway_module_1 = __webpack_require__(/*! ./gateway.module */ "./apps/coin-tracker/src/gateway.module.ts");
 async function bootstrap() {
     const app = await core_1.NestFactory.create(gateway_module_1.GatewayModule);
+    app.enableCors();
     const apiVersion = 'api/v1';
     app.setGlobalPrefix(apiVersion);
     app.useGlobalPipes(new common_1.ValidationPipe());
     const configService = app.get(config_1.ConfigService);
     await app.listen(4545);
-    common_1.Logger.log("Cojn tracker is running on port ", configService.get('PORT'));
+    common_1.Logger.log("Coin Tracker is running on port ", configService.get('PORT'));
 }
 bootstrap();
 

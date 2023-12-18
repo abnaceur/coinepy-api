@@ -28,6 +28,7 @@
     "@nestjs/microservices": "^9.0.7",
     "@nestjs/mongoose": "^9.0.3",
     "@nestjs/platform-express": "^9.0.7",
+    "@nestjs/platform-socket.io": "^10.2.10",
     "@nestjs/schedule": "^4.0.0",
     "@nestjs/typeorm": "^10.0.1",
     "@nestjs/websockets": "^10.2.10",
@@ -40,6 +41,7 @@
     "socketio": "^1.0.0",
     "typeorm": "^0.3.17",
     "web3": "^4.2.2",
+    "webpack": "^5.89.0",
     "ws": "^8.15.1"
   },
   "devDependencies": {
