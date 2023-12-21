@@ -1,7 +1,7 @@
-import { Injectable, Inject, Logger } from "@nestjs/common";
+import { Injectable, Inject, Logger, NotFoundException } from "@nestjs/common";
 import { InjectRepository } from "@nestjs/typeorm";
 import { GatewayRepository } from "./gateway.repository";
-import { Pair, Price, Reserve, Token } from "@app/common/entities";
+import { Pair, Price, Reserve, Token, WatchList } from "@app/common/entities";
 import { PairTokenDTO } from "./dto";
 import { DataSource, Repository } from "typeorm";
 import Web3 from "web3";
@@ -308,5 +308,64 @@ export class GatewayService {
       this.logger.log("Error getPairReserves", e);
       // throw e;
     }
+  }
+
+  async getwatchListPairs(page: number, pageSize: number) {
+    return this.gatewayRepository
+      .createQueryBuilder("pair")
+      .innerJoinAndSelect("pair.watchlist", "watchList") // Use inner join to only fetch pairs with associated watchlist
+      .leftJoinAndSelect("pair.reserves", "reserve")
+      .leftJoinAndSelect("reserve.prices", "price")
+      .leftJoinAndSelect("reserve.tokens", "token")
+      .where("price.id IS NOT NULL")
+      .andWhere("reserve.id IS NOT NULL")
+      .andWhere("token.id IS NOT NULL")
+      .skip((page - 1) * pageSize)
+      .take(pageSize)
+      .getManyAndCount(); // getManyAndCount returns an array [results, total]
+  }
+
+  async getWatchListById(watchListId: number): Promise<any> {
+    const watchList = await this.gatewayRepository
+      .createQueryBuilder("pair")
+      .innerJoinAndSelect("pair.watchlist", "watchList") // Use inner join to only fetch pairs with associated watchlist
+      .leftJoinAndSelect("pair.reserves", "reserve")
+      .leftJoinAndSelect("reserve.prices", "price")
+      .leftJoinAndSelect("reserve.tokens", "token")
+      .where("price.id IS NOT NULL")
+      .andWhere("reserve.id IS NOT NULL")
+      .andWhere("token.id IS NOT NULL")
+      .where("pair.id = :pairId", { watchListId })
+      .getMany();
+
+    if (!watchList) {
+      throw new NotFoundException(`WatchList with id ${watchListId} not found`);
+    }
+
+    return watchList;
+  }
+
+  async createWatchList(createWatchListDto: any): Promise<any> {
+    const { pairId, date } = createWatchListDto;
+    const queryRunner = this.getQueryRunner();
+
+    // Assuming Pair entity has an id property
+    const pairExists = await this.gatewayRepository
+      .createQueryBuilder("pair")
+      .where("pair.id = :pairId", { pairId })
+      .getOneOrFail();
+
+    if (!pairExists) {
+      throw new NotFoundException(`Pair with id ${pairId} not found`);
+    }
+
+    const watchList = {
+      pair: pairExists,
+      // date: date, // Make sure to assign the date property
+    };
+
+    const rerveRepository = queryRunner.manager.getRepository(WatchList);
+
+    return rerveRepository.save(watchList);
   }
 }

@@ -14,13 +14,13 @@ export class GatewayController {
     return this.gatewayService.add(request);
   }
 
-  @Get("list/:page/:pageSize")
-  async getCoinList(
-    @Param("page") page: number,
-    @Param("pageSize") pageSize: number
-  ) {
-    return this.coinepyService.getAll(page, pageSize);
-  }
+  // @Get("list/:page/:pageSize")
+  // async getCoinList(
+  //   @Param("page") page: number,
+  //   @Param("pageSize") pageSize: number
+  // ) {
+  //   return this.coinepyService.getAll(page, pageSize);
+  // }
 
   @Get("calculate")
   async getCoinListCalculation() {
@@ -58,5 +58,23 @@ export class GatewayController {
   @Get("invest")
   async getInvest() {
     return this.coinepyService.getInvest();
+  }
+
+  @Get("watchlist/:page/:pageSize")
+  async getWatchList(
+    @Param("page") page: number,
+    @Param("pageSize") pageSize: number
+  ) {
+    return this.gatewayService.getwatchListPairs(page, pageSize);
+  }
+
+  @Get("watchlist/:watchListId")
+  async getWatchListById(@Param("watchListId") watchListId: number) {
+    return this.gatewayService.getWatchListById(watchListId);
+  }
+
+  @Post("watchlist")
+  async createWatchList(@Body() createWatchListDto: any) {
+    return this.gatewayService.createWatchList(createWatchListDto);
   }
 }

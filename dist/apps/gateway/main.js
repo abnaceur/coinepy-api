@@ -334,9 +334,6 @@ let GatewayController = class GatewayController {
     async addNewCoin(request) {
         return this.gatewayService.add(request);
     }
-    async getCoinList(page, pageSize) {
-        return this.coinepyService.getAll(page, pageSize);
-    }
     async getCoinListCalculation() {
         return this.coinepyService.calculatePrice();
     }
@@ -356,6 +353,15 @@ let GatewayController = class GatewayController {
     async getInvest() {
         return this.coinepyService.getInvest();
     }
+    async getWatchList(page, pageSize) {
+        return this.gatewayService.getwatchListPairs(page, pageSize);
+    }
+    async getWatchListById(watchListId) {
+        return this.gatewayService.getWatchListById(watchListId);
+    }
+    async createWatchList(createWatchListDto) {
+        return this.gatewayService.createWatchList(createWatchListDto);
+    }
 };
 __decorate([
     (0, common_1.Post)("add"),
@@ -364,14 +370,6 @@ __decorate([
     __metadata("design:paramtypes", [Object]),
     __metadata("design:returntype", Promise)
 ], GatewayController.prototype, "addNewCoin", null);
-__decorate([
-    (0, common_1.Get)("list/:page/:pageSize"),
-    __param(0, (0, common_1.Param)("page")),
-    __param(1, (0, common_1.Param)("pageSize")),
-    __metadata("design:type", Function),
-    __metadata("design:paramtypes", [Number, Number]),
-    __metadata("design:returntype", Promise)
-], GatewayController.prototype, "getCoinList", null);
 __decorate([
     (0, common_1.Get)("calculate"),
     __metadata("design:type", Function),
@@ -414,6 +412,28 @@ __decorate([
     __metadata("design:paramtypes", []),
     __metadata("design:returntype", Promise)
 ], GatewayController.prototype, "getInvest", null);
+__decorate([
+    (0, common_1.Get)("watchlist/:page/:pageSize"),
+    __param(0, (0, common_1.Param)("page")),
+    __param(1, (0, common_1.Param)("pageSize")),
+    __metadata("design:type", Function),
+    __metadata("design:paramtypes", [Number, Number]),
+    __metadata("design:returntype", Promise)
+], GatewayController.prototype, "getWatchList", null);
+__decorate([
+    (0, common_1.Get)("watchlist/:watchListId"),
+    __param(0, (0, common_1.Param)("watchListId")),
+    __metadata("design:type", Function),
+    __metadata("design:paramtypes", [Number]),
+    __metadata("design:returntype", Promise)
+], GatewayController.prototype, "getWatchListById", null);
+__decorate([
+    (0, common_1.Post)("watchlist"),
+    __param(0, (0, common_1.Body)()),
+    __metadata("design:type", Function),
+    __metadata("design:paramtypes", [Object]),
+    __metadata("design:returntype", Promise)
+], GatewayController.prototype, "createWatchList", null);
 GatewayController = __decorate([
     (0, common_1.Controller)("coinepy"),
     __metadata("design:paramtypes", [typeof (_a = typeof gateway_service_1.GatewayService !== "undefined" && gateway_service_1.GatewayService) === "function" ? _a : Object, typeof (_b = typeof coinepy_service_1.CoinepyService !== "undefined" && coinepy_service_1.CoinepyService) === "function" ? _b : Object])
@@ -723,6 +743,53 @@ let GatewayService = GatewayService_1 = class GatewayService {
         catch (e) {
             this.logger.log("Error getPairReserves", e);
         }
+    }
+    async getwatchListPairs(page, pageSize) {
+        return this.gatewayRepository
+            .createQueryBuilder("pair")
+            .innerJoinAndSelect("pair.watchlist", "watchList")
+            .leftJoinAndSelect("pair.reserves", "reserve")
+            .leftJoinAndSelect("reserve.prices", "price")
+            .leftJoinAndSelect("reserve.tokens", "token")
+            .where("price.id IS NOT NULL")
+            .andWhere("reserve.id IS NOT NULL")
+            .andWhere("token.id IS NOT NULL")
+            .skip((page - 1) * pageSize)
+            .take(pageSize)
+            .getManyAndCount();
+    }
+    async getWatchListById(watchListId) {
+        const watchList = await this.gatewayRepository
+            .createQueryBuilder("pair")
+            .innerJoinAndSelect("pair.watchlist", "watchList")
+            .leftJoinAndSelect("pair.reserves", "reserve")
+            .leftJoinAndSelect("reserve.prices", "price")
+            .leftJoinAndSelect("reserve.tokens", "token")
+            .where("price.id IS NOT NULL")
+            .andWhere("reserve.id IS NOT NULL")
+            .andWhere("token.id IS NOT NULL")
+            .where("pair.id = :pairId", { watchListId })
+            .getMany();
+        if (!watchList) {
+            throw new common_1.NotFoundException(`WatchList with id ${watchListId} not found`);
+        }
+        return watchList;
+    }
+    async createWatchList(createWatchListDto) {
+        const { pairId, date } = createWatchListDto;
+        const queryRunner = this.getQueryRunner();
+        const pairExists = await this.gatewayRepository
+            .createQueryBuilder("pair")
+            .where("pair.id = :pairId", { pairId })
+            .getOneOrFail();
+        if (!pairExists) {
+            throw new common_1.NotFoundException(`Pair with id ${pairId} not found`);
+        }
+        const watchList = {
+            pair: pairExists,
+        };
+        const rerveRepository = queryRunner.manager.getRepository(entities_1.WatchList);
+        return rerveRepository.save(watchList);
     }
 };
 GatewayService = GatewayService_1 = __decorate([
