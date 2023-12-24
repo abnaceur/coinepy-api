@@ -68,7 +68,7 @@ export class GatewayController {
     return this.gatewayService.getwatchListPairs(page, pageSize);
   }
 
-  @Get("watchlist/:watchListId")
+  @Get("watchlist/byid/:watchListId")
   async getWatchListById(@Param("watchListId") watchListId: number) {
     return this.gatewayService.getWatchListById(watchListId);
   }
@@ -77,4 +77,10 @@ export class GatewayController {
   async createWatchList(@Body() createWatchListDto: any) {
     return this.gatewayService.createWatchList(createWatchListDto);
   }
+
+  @Get("watchlist/delete")
+  removeAllWatchList() {
+    return this.gatewayService.removeWatchList();
+  }
+
 }

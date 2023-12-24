@@ -1,7 +1,7 @@
-import { Injectable, Inject, Logger } from "@nestjs/common";
+import { Injectable, Inject, Logger, NotFoundException } from "@nestjs/common";
 import { InjectRepository } from "@nestjs/typeorm";
 import { GatewayRepository } from "./gateway.repository";
-import { Pair, Price, Reserve, Token } from "@app/common/entities";
+import { Pair, Price, Reserve, Token, WatchList } from "@app/common/entities";
 import { DataSource } from "typeorm";
 import { GatewayService } from "./gateway.service";
 import { Cron } from "@nestjs/schedule";
@@ -18,6 +18,10 @@ export class CoinepyService {
     private readonly mailingService: MailingService,
     private readonly gatewayService: GatewayService
   ) {}
+
+  getQueryRunner() {
+    return this.datasource.createQueryRunner();
+  }
 
   async getAllByTime(hour) {
     const fiveHoursAgo = new Date();
@@ -39,6 +43,30 @@ export class CoinepyService {
     return pairs;
   }
 
+  async createWatchList(createWatchListDto: any): Promise<any> {
+    const { pairId } = createWatchListDto;
+    const queryRunner = this.getQueryRunner();
+
+    // Assuming Pair entity has an id property
+    const pairExists = await this.gatewayRepository
+      .createQueryBuilder("pair")
+      .where("pair.id = :pairId", { pairId })
+      .getOneOrFail();
+
+    if (!pairExists) {
+      throw new NotFoundException(`Pair with id ${pairId} not found`);
+    }
+
+    const watchList = {
+      pair: pairExists,
+      // date: date, // Make sure to assign the date property
+    };
+
+    const rerveRepository = queryRunner.manager.getRepository(WatchList);
+
+    return rerveRepository.save(watchList);
+  }
+
   calculateGrowthPercentage(prices) {
     if (prices.length < 2) {
       return 0; // Not enough data to calculate percentage change
@@ -46,9 +74,6 @@ export class CoinepyService {
 
     const initialPrice = parseFloat(prices[0].value);
     const finalPrice = parseFloat(prices[prices.length - 1].value);
-
-    // const initialPrice = 0.00023243;
-    // const finalPrice = 0.00013243;
 
     let percentageChange = ((finalPrice - initialPrice) / initialPrice) * 100;
     // if (finalPrice < initialPrice) percentageChange *= -1;
@@ -228,6 +253,7 @@ export class CoinepyService {
                   growth
                 );
                 if (growth >= 3) {
+                  this.createWatchList({ pairId: pair.id });
                   isGrowth = true;
                   growthTokens =
                     growthTokens +
@@ -255,9 +281,25 @@ export class CoinepyService {
         },
       };
       this.logger.log("Sending email started...");
-      if (isGrowth) this.mailingService.sendEmail(msgEmail);
+      if (isGrowth) {
+        this.mailingService.sendEmail(msgEmail);
+      }
       this.logger.log("Sending email ended...");
     }
+  }
+
+  async removeWatchList(): Promise<any> {
+    const result = await this.gatewayRepository
+      .createQueryBuilder("watchlist")
+      .delete()
+      .from(WatchList)
+      .execute();
+
+    if (result.affected === 0) {
+      throw new NotFoundException(`No WatchList records found`);
+    }
+
+    return result;
   }
 
   // @Cron("* * * * * *") // Run every second
@@ -266,6 +308,12 @@ export class CoinepyService {
     this.logger.log(
       "Cron job is running... a new coin price calculation will be executed"
     );
+    try {
+      this.removeWatchList();
+    } catch (e) {
+      this.logger.log("Error ", e);
+    }
+
     // Call calculate price
     await this.calculatePrice();
 

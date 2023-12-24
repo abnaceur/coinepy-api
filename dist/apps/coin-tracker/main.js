@@ -41,6 +41,9 @@ let CoinepyService = CoinepyService_1 = class CoinepyService {
         this.gatewayService = gatewayService;
         this.logger = new common_1.Logger(CoinepyService_1.name);
     }
+    getQueryRunner() {
+        return this.datasource.createQueryRunner();
+    }
     async getAllByTime(hour) {
         const fiveHoursAgo = new Date();
         fiveHoursAgo.setHours(fiveHoursAgo.getHours() - hour);
@@ -51,6 +54,22 @@ let CoinepyService = CoinepyService_1 = class CoinepyService {
             .leftJoinAndSelect("reserve.tokens", "token")
             .getMany();
         return pairs;
+    }
+    async createWatchList(createWatchListDto) {
+        const { pairId } = createWatchListDto;
+        const queryRunner = this.getQueryRunner();
+        const pairExists = await this.gatewayRepository
+            .createQueryBuilder("pair")
+            .where("pair.id = :pairId", { pairId })
+            .getOneOrFail();
+        if (!pairExists) {
+            throw new common_1.NotFoundException(`Pair with id ${pairId} not found`);
+        }
+        const watchList = {
+            pair: pairExists,
+        };
+        const rerveRepository = queryRunner.manager.getRepository(entities_1.WatchList);
+        return rerveRepository.save(watchList);
     }
     calculateGrowthPercentage(prices) {
         if (prices.length < 2) {
@@ -178,6 +197,7 @@ let CoinepyService = CoinepyService_1 = class CoinepyService {
                                 growth = this.calculateGrowthPercentage(pair.reserves[0].prices);
                                 this.logger.log(`${idx}: - ${pair.reserves[0].tokens[0].tokenName} growth is `, growth);
                                 if (growth >= 3) {
+                                    this.createWatchList({ pairId: pair.id });
                                     isGrowth = true;
                                     growthTokens =
                                         growthTokens +
@@ -203,13 +223,31 @@ let CoinepyService = CoinepyService_1 = class CoinepyService {
                 },
             };
             this.logger.log("Sending email started...");
-            if (isGrowth)
+            if (isGrowth) {
                 this.mailingService.sendEmail(msgEmail);
+            }
             this.logger.log("Sending email ended...");
         }
     }
+    async removeWatchList() {
+        const result = await this.gatewayRepository
+            .createQueryBuilder("watchlist")
+            .delete()
+            .from(entities_1.WatchList)
+            .execute();
+        if (result.affected === 0) {
+            throw new common_1.NotFoundException(`No WatchList records found`);
+        }
+        return result;
+    }
     async handleCron() {
         this.logger.log("Cron job is running... a new coin price calculation will be executed");
+        try {
+            this.removeWatchList();
+        }
+        catch (e) {
+            this.logger.log("Error ", e);
+        }
         await this.calculatePrice();
         await this.checkGrowthNotifictaion();
         this.logger.log("Cron job finished task... a new coin price calculation has been executed");

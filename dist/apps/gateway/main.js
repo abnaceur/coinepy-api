@@ -362,6 +362,9 @@ let GatewayController = class GatewayController {
     async createWatchList(createWatchListDto) {
         return this.gatewayService.createWatchList(createWatchListDto);
     }
+    removeAllWatchList() {
+        return this.gatewayService.removeWatchList();
+    }
 };
 __decorate([
     (0, common_1.Post)("add"),
@@ -421,7 +424,7 @@ __decorate([
     __metadata("design:returntype", Promise)
 ], GatewayController.prototype, "getWatchList", null);
 __decorate([
-    (0, common_1.Get)("watchlist/:watchListId"),
+    (0, common_1.Get)("watchlist/byid/:watchListId"),
     __param(0, (0, common_1.Param)("watchListId")),
     __metadata("design:type", Function),
     __metadata("design:paramtypes", [Number]),
@@ -434,6 +437,12 @@ __decorate([
     __metadata("design:paramtypes", [Object]),
     __metadata("design:returntype", Promise)
 ], GatewayController.prototype, "createWatchList", null);
+__decorate([
+    (0, common_1.Get)("watchlist/delete"),
+    __metadata("design:type", Function),
+    __metadata("design:paramtypes", []),
+    __metadata("design:returntype", void 0)
+], GatewayController.prototype, "removeAllWatchList", null);
 GatewayController = __decorate([
     (0, common_1.Controller)("coinepy"),
     __metadata("design:paramtypes", [typeof (_a = typeof gateway_service_1.GatewayService !== "undefined" && gateway_service_1.GatewayService) === "function" ? _a : Object, typeof (_b = typeof coinepy_service_1.CoinepyService !== "undefined" && coinepy_service_1.CoinepyService) === "function" ? _b : Object])
@@ -774,6 +783,17 @@ let GatewayService = GatewayService_1 = class GatewayService {
             throw new common_1.NotFoundException(`WatchList with id ${watchListId} not found`);
         }
         return watchList;
+    }
+    async removeWatchList() {
+        const result = await this.gatewayRepository
+            .createQueryBuilder("watchlist")
+            .delete()
+            .from(entities_1.WatchList)
+            .execute();
+        if (result.affected === 0) {
+            throw new common_1.NotFoundException(`No WatchList records found`);
+        }
+        return result;
     }
     async createWatchList(createWatchListDto) {
         const { pairId, date } = createWatchListDto;

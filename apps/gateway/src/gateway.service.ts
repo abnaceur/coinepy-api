@@ -345,6 +345,20 @@ export class GatewayService {
     return watchList;
   }
 
+  async removeWatchList(): Promise<void> {
+    const result = await this.gatewayRepository
+      .createQueryBuilder("watchlist")
+      .delete()
+      .from(WatchList)
+      .execute();
+
+    if (result.affected === 0) {
+      throw new NotFoundException(`No WatchList records found`);
+    }
+
+    return result;
+  }
+
   async createWatchList(createWatchListDto: any): Promise<any> {
     const { pairId, date } = createWatchListDto;
     const queryRunner = this.getQueryRunner();
