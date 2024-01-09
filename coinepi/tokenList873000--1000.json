@@ -4314,7 +4314,7 @@
   {
     "pairAddress": "0x64eD37c32Eb74F802B2B4F5Ee9Df369a56fEFAC0",
     "contractABI": "[{\"inputs\":[],\"payable\":false,\"stateMutability\":\"nonpayable\",\"type\":\"constructor\"}, ...]",
-    "token0": "ABN",
+    "token0": "root",
     "token0Address": "0x00fcE3C6F933eA8C77d83c90B7012F38603BD1Bf",
     "token0Decimal": "9",
     "token1": "WBNB",

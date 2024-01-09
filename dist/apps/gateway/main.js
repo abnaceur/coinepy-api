@@ -542,7 +542,7 @@ GatewayModule = __decorate([
                 type: "mysql",
                 host: "localhost",
                 port: 3306,
-                username: "abn",
+                username: "root",
                 password: "root",
                 database: "coinepy",
                 entities: [entities_1.WatchList, entities_1.Pair, entities_1.Price, entities_1.Reserve, entities_1.Token, entities_1.Investment],
@@ -1206,6 +1206,10 @@ __decorate([
     (0, typeorm_1.Column)(),
     __metadata("design:type", String)
 ], Investment.prototype, "purchaseDate", void 0);
+__decorate([
+    (0, typeorm_1.Column)({ name: 'token_address', nullable: true }),
+    __metadata("design:type", String)
+], Investment.prototype, "tokenAddress", void 0);
 __decorate([
     (0, typeorm_1.ManyToOne)(() => pair_entity_1.Pair, pair => pair.investments),
     (0, typeorm_1.JoinColumn)({ name: 'pair_id' }),

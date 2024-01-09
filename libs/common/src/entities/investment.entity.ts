@@ -11,7 +11,7 @@ export class Investment {
 
   @Column()
   purchaseTokenPrice: string;
- 
+
   @Column()
   cutLost: string;
 
@@ -21,8 +21,10 @@ export class Investment {
   @Column()
   purchaseDate: string;
 
+  @Column({ name: 'token_address', nullable: true })
+  tokenAddress: string;
+
   @ManyToOne(() => Pair, pair => pair.investments)
   @JoinColumn({ name: 'pair_id' })
   pair: Pair;
 }
- 
