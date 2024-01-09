@@ -42,9 +42,6 @@ export class GatewayService {
         throw new Error("Pair already exists");
       }
 
-      // Add new Paris
-      let pariCreated = await this.addNEwPair(request);
-
       // Get REserves
       const {
         reserve0,
@@ -54,6 +51,31 @@ export class GatewayService {
         token1Name,
         token0Name,
       } = await this.getPairReserves(request);
+
+      // check if volume is enough
+      let symboleList = ["BNB", "WBNB", "BUSD"];
+      let tokenPrice = 0;
+      console.log("===> ", symboleList.includes(request.token0));
+      if (!symboleList.includes(request.token0)) {
+        tokenPrice = this.calculateWethBridgValues(
+          reserve0,
+          request.token0Decimal,
+          reserve1,
+          request.token1Decimal
+        );
+      } else
+        tokenPrice = this.calculateWethBridgValues(
+          reserve1,
+          request.token1Decimal,
+          reserve0,
+          request.token0Decimal
+        );
+
+        console.log("tokenPrice :", tokenPrice);
+      if (tokenPrice < 0.00001) throw Error("Token Volum is too less!");
+
+      // Add new Paris
+      let pariCreated = await this.addNEwPair(request);
 
       // save reserves
       if (
@@ -311,7 +333,7 @@ export class GatewayService {
   }
 
   async getwatchListPairs(page: number, pageSize: number) {
-    return this.gatewayRepository
+    const [pairs, total] = await this.gatewayRepository
       .createQueryBuilder("pair")
       .innerJoinAndSelect("pair.watchlist", "watchList") // Use inner join to only fetch pairs with associated watchlist
       .leftJoinAndSelect("pair.reserves", "reserve")
@@ -323,6 +345,15 @@ export class GatewayService {
       .skip((page - 1) * pageSize)
       .take(pageSize)
       .getManyAndCount(); // getManyAndCount returns an array [results, total]
+
+    const totalPages = Math.ceil(total / pageSize);
+
+    return {
+      pairs,
+      totalPages,
+      totalPairs: total,
+      currentPage: page,
+    };
   }
 
   async getWatchListById(watchListId: number): Promise<any> {
@@ -345,7 +376,7 @@ export class GatewayService {
     return watchList;
   }
 
-  async removeWatchList(): Promise<void> {
+  async removeWatchList(): Promise<any> {
     const result = await this.gatewayRepository
       .createQueryBuilder("watchlist")
       .delete()

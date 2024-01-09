@@ -303,6 +303,34 @@ export class CoinepyService {
     return investments;
   }
 
+  async searchTokens(searchKey: string, page: number, pageSize: number): Promise<any> {
+    const [pairs, total] = await this.gatewayRepository
+      .createQueryBuilder("pair")
+      .leftJoinAndSelect("pair.reserves", "reserve")
+      .leftJoinAndSelect("reserve.prices", "price")
+      .leftJoinAndSelect("reserve.tokens", "token")
+      .where("price.id IS NOT NULL")
+      .andWhere("reserve.id IS NOT NULL")
+      .andWhere("token.id IS NOT NULL")
+      .andWhere("token.tokenAddress IS NOT NULL")
+      .andWhere(
+        "token.tokenName LIKE :searchKey OR token.tokenSymbol LIKE :searchKey OR token.tokenAddress LIKE :searchKey",
+        { searchKey: `%${searchKey}%` }
+      )
+      .skip((page - 1) * pageSize)
+      .take(pageSize)
+      .getManyAndCount();
+
+    const totalPages = Math.ceil(total / pageSize);
+
+    return {
+      pairs,
+      totalPages,
+      totalPairs: total,
+      currentPage: page,
+    };
+  }
+
   async invest(request: any) {
     const existingPair = await this.gatewayRepository.findOne({
       where: { id: request.pair },

@@ -247,6 +247,28 @@ let CoinepyService = CoinepyService_1 = class CoinepyService {
         }
         return investments;
     }
+    async searchTokens(searchKey, page, pageSize) {
+        const [pairs, total] = await this.gatewayRepository
+            .createQueryBuilder("pair")
+            .leftJoinAndSelect("pair.reserves", "reserve")
+            .leftJoinAndSelect("reserve.prices", "price")
+            .leftJoinAndSelect("reserve.tokens", "token")
+            .where("price.id IS NOT NULL")
+            .andWhere("reserve.id IS NOT NULL")
+            .andWhere("token.id IS NOT NULL")
+            .andWhere("token.tokenAddress IS NOT NULL")
+            .andWhere("token.tokenName LIKE :searchKey OR token.tokenSymbol LIKE :searchKey OR token.tokenAddress LIKE :searchKey", { searchKey: `%${searchKey}%` })
+            .skip((page - 1) * pageSize)
+            .take(pageSize)
+            .getManyAndCount();
+        const totalPages = Math.ceil(total / pageSize);
+        return {
+            pairs,
+            totalPages,
+            totalPairs: total,
+            currentPage: page,
+        };
+    }
     async invest(request) {
         const existingPair = await this.gatewayRepository.findOne({
             where: { id: request.pair },
@@ -334,15 +356,20 @@ let GatewayController = class GatewayController {
     async addNewCoin(request) {
         return this.gatewayService.add(request);
     }
+    async getCoinList(page, pageSize) {
+        return this.coinepyService.getAll(page, pageSize);
+    }
     async getCoinListCalculation() {
         return this.coinepyService.calculatePrice();
     }
     async getCoinListByHour(hour, page, pageSize) {
-        console.log("pageSize ====:", pageSize);
         return this.coinepyService.getAllByTime(hour, page, pageSize);
     }
     async getCoinListByHourToken(request) {
         return this.coinepyService.getAllByTimeAndToken(request.hour, request.token);
+    }
+    async searchTokenController(searchkey, page, pageSize) {
+        return this.coinepyService.searchTokens(searchkey, page, pageSize);
     }
     async investInToken(request) {
         return this.coinepyService.invest(request);
@@ -374,6 +401,14 @@ __decorate([
     __metadata("design:returntype", Promise)
 ], GatewayController.prototype, "addNewCoin", null);
 __decorate([
+    (0, common_1.Get)("list/:page/:pageSize"),
+    __param(0, (0, common_1.Param)("page")),
+    __param(1, (0, common_1.Param)("pageSize")),
+    __metadata("design:type", Function),
+    __metadata("design:paramtypes", [Number, Number]),
+    __metadata("design:returntype", Promise)
+], GatewayController.prototype, "getCoinList", null);
+__decorate([
     (0, common_1.Get)("calculate"),
     __metadata("design:type", Function),
     __metadata("design:paramtypes", []),
@@ -395,6 +430,15 @@ __decorate([
     __metadata("design:paramtypes", [Object]),
     __metadata("design:returntype", Promise)
 ], GatewayController.prototype, "getCoinListByHourToken", null);
+__decorate([
+    (0, common_1.Get)("token/search/:searchkey/:page/:pageSize"),
+    __param(0, (0, common_1.Param)("searchkey")),
+    __param(1, (0, common_1.Param)("page")),
+    __param(2, (0, common_1.Param)("pageSize")),
+    __metadata("design:type", Function),
+    __metadata("design:paramtypes", [String, Number, Number]),
+    __metadata("design:returntype", Promise)
+], GatewayController.prototype, "searchTokenController", null);
 __decorate([
     (0, common_1.Post)("invest"),
     __param(0, (0, common_1.Body)()),
@@ -594,8 +638,19 @@ let GatewayService = GatewayService_1 = class GatewayService {
             if (existingPair) {
                 throw new Error("Pair already exists");
             }
-            let pariCreated = await this.addNEwPair(request);
             const { reserve0, reserve1, token0Address, token1Address, token1Name, token0Name, } = await this.getPairReserves(request);
+            let symboleList = ["BNB", "WBNB", "BUSD"];
+            let tokenPrice = 0;
+            console.log("===> ", symboleList.includes(request.token0));
+            if (!symboleList.includes(request.token0)) {
+                tokenPrice = this.calculateWethBridgValues(reserve0, request.token0Decimal, reserve1, request.token1Decimal);
+            }
+            else
+                tokenPrice = this.calculateWethBridgValues(reserve1, request.token1Decimal, reserve0, request.token0Decimal);
+            console.log("tokenPrice :", tokenPrice);
+            if (tokenPrice < 0.00001)
+                throw Error("Token Volum is too less!");
+            let pariCreated = await this.addNEwPair(request);
             if (!reserve0 ||
                 reserve0 === undefined ||
                 !reserve1 ||
@@ -754,7 +809,7 @@ let GatewayService = GatewayService_1 = class GatewayService {
         }
     }
     async getwatchListPairs(page, pageSize) {
-        return this.gatewayRepository
+        const [pairs, total] = await this.gatewayRepository
             .createQueryBuilder("pair")
             .innerJoinAndSelect("pair.watchlist", "watchList")
             .leftJoinAndSelect("pair.reserves", "reserve")
@@ -766,6 +821,13 @@ let GatewayService = GatewayService_1 = class GatewayService {
             .skip((page - 1) * pageSize)
             .take(pageSize)
             .getManyAndCount();
+        const totalPages = Math.ceil(total / pageSize);
+        return {
+            pairs,
+            totalPages,
+            totalPairs: total,
+            currentPage: page,
+        };
     }
     async getWatchListById(watchListId) {
         const watchList = await this.gatewayRepository
