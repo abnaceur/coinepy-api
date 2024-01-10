@@ -90,4 +90,10 @@ export class GatewayController {
   removeAllWatchList() {
     return this.gatewayService.removeWatchList();
   }
+
+  @Post("account")
+  async createAccountController(@Body() createWatchListDto: any) {
+    return this.gatewayService.createAccount(createWatchListDto);
+  }
+
 }
