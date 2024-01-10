@@ -443,4 +443,18 @@ export class GatewayService {
     }
   }
 
+  async getAccountInvestment(walletAddress) {
+    const investList = await this.accountRepository
+      .createQueryBuilder("account")
+      .leftJoinAndSelect("account.investments", "investments")
+      .where("account.walletAddress = :walletAddress", { walletAddress })
+      .getMany();
+
+    if (!investList) {
+      throw new NotFoundException(`investList with id ${investList} not found`);
+    }
+
+    return investList;
+  }
+
 }

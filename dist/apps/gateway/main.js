@@ -395,6 +395,9 @@ let GatewayController = class GatewayController {
     async createAccountController(createWatchListDto) {
         return this.gatewayService.createAccount(createWatchListDto);
     }
+    async getAccountInvestmentController(address) {
+        return this.gatewayService.getAccountInvestment(address);
+    }
 };
 __decorate([
     (0, common_1.Post)("add"),
@@ -497,6 +500,13 @@ __decorate([
     __metadata("design:paramtypes", [Object]),
     __metadata("design:returntype", Promise)
 ], GatewayController.prototype, "createAccountController", null);
+__decorate([
+    (0, common_1.Get)("account/invest/:address"),
+    __param(0, (0, common_1.Param)("address")),
+    __metadata("design:type", Function),
+    __metadata("design:paramtypes", [String]),
+    __metadata("design:returntype", Promise)
+], GatewayController.prototype, "getAccountInvestmentController", null);
 GatewayController = __decorate([
     (0, common_1.Controller)("coinepy"),
     __metadata("design:paramtypes", [typeof (_a = typeof gateway_service_1.GatewayService !== "undefined" && gateway_service_1.GatewayService) === "function" ? _a : Object, typeof (_b = typeof coinepy_service_1.CoinepyService !== "undefined" && coinepy_service_1.CoinepyService) === "function" ? _b : Object])
@@ -904,6 +914,17 @@ let GatewayService = GatewayService_1 = class GatewayService {
         finally {
             await queryRunner.release();
         }
+    }
+    async getAccountInvestment(walletAddress) {
+        const investList = await this.accountRepository
+            .createQueryBuilder("account")
+            .leftJoinAndSelect("account.investments", "investments")
+            .where("account.walletAddress = :walletAddress", { walletAddress })
+            .getMany();
+        if (!investList) {
+            throw new common_1.NotFoundException(`investList with id ${investList} not found`);
+        }
+        return investList;
     }
 };
 GatewayService = GatewayService_1 = __decorate([

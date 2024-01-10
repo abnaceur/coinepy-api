@@ -7,7 +7,7 @@ export class GatewayController {
   constructor(
     private readonly gatewayService: GatewayService,
     private readonly coinepyService: CoinepyService
-  ) {}
+  ) { }
 
   @Post("add")
   async addNewCoin(@Body() request: any) {
@@ -49,7 +49,7 @@ export class GatewayController {
     @Param("searchkey") searchkey: string,
     @Param("page") page: number,
     @Param("pageSize") pageSize: number
-    ) {
+  ) {
     return this.coinepyService.searchTokens(searchkey, page, pageSize);
   }
 
@@ -94,6 +94,13 @@ export class GatewayController {
   @Post("account")
   async createAccountController(@Body() createWatchListDto: any) {
     return this.gatewayService.createAccount(createWatchListDto);
+  }
+
+  @Get("account/invest/:address")
+  async getAccountInvestmentController(
+    @Param("address") address: string,
+  ) {
+    return this.gatewayService.getAccountInvestment(address);
   }
 
 }
