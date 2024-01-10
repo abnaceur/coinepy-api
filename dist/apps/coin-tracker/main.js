@@ -424,10 +424,10 @@ GatewayModule = __decorate([
                 username: "abn",
                 password: "root",
                 database: "coinepy",
-                entities: [entities_1.WatchList, entities_1.Pair, entities_1.Price, entities_1.Reserve, entities_1.Token, entities_1.Investment],
+                entities: [entities_1.WatchList, entities_1.Pair, entities_1.Price, entities_1.Reserve, entities_1.Token, entities_1.Investment, entities_1.Account],
                 synchronize: true,
             }),
-            typeorm_1.TypeOrmModule.forFeature([entities_1.Pair, entities_1.Price, entities_1.Reserve, entities_1.Token]),
+            typeorm_1.TypeOrmModule.forFeature([entities_1.Pair, entities_1.Price, entities_1.Reserve, entities_1.Token, entities_1.Account]),
             mailing_module_1.MailingModule,
         ],
         controllers: [gateway_controller_1.GatewayController],
@@ -908,6 +908,57 @@ __exportStar(__webpack_require__(/*! ./base-repository */ "./libs/common/src/bas
 
 /***/ }),
 
+/***/ "./libs/common/src/entities/account.entity.ts":
+/*!****************************************************!*\
+  !*** ./libs/common/src/entities/account.entity.ts ***!
+  \****************************************************/
+/***/ (function(__unused_webpack_module, exports, __webpack_require__) {
+
+
+var __decorate = (this && this.__decorate) || function (decorators, target, key, desc) {
+    var c = arguments.length, r = c < 3 ? target : desc === null ? desc = Object.getOwnPropertyDescriptor(target, key) : desc, d;
+    if (typeof Reflect === "object" && typeof Reflect.decorate === "function") r = Reflect.decorate(decorators, target, key, desc);
+    else for (var i = decorators.length - 1; i >= 0; i--) if (d = decorators[i]) r = (c < 3 ? d(r) : c > 3 ? d(target, key, r) : d(target, key)) || r;
+    return c > 3 && r && Object.defineProperty(target, key, r), r;
+};
+var __metadata = (this && this.__metadata) || function (k, v) {
+    if (typeof Reflect === "object" && typeof Reflect.metadata === "function") return Reflect.metadata(k, v);
+};
+Object.defineProperty(exports, "__esModule", ({ value: true }));
+exports.Account = void 0;
+const typeorm_1 = __webpack_require__(/*! typeorm */ "typeorm");
+const investment_entity_1 = __webpack_require__(/*! ./investment.entity */ "./libs/common/src/entities/investment.entity.ts");
+let Account = class Account {
+};
+__decorate([
+    (0, typeorm_1.PrimaryGeneratedColumn)(),
+    __metadata("design:type", Number)
+], Account.prototype, "id", void 0);
+__decorate([
+    (0, typeorm_1.Column)({ name: 'wallet_address', nullable: false }),
+    __metadata("design:type", String)
+], Account.prototype, "walletAddress", void 0);
+__decorate([
+    (0, typeorm_1.Column)({ name: 'email', nullable: true }),
+    __metadata("design:type", String)
+], Account.prototype, "email", void 0);
+__decorate([
+    (0, typeorm_1.Column)({ name: 'is_active', nullable: false, default: true }),
+    __metadata("design:type", Boolean)
+], Account.prototype, "isActive", void 0);
+__decorate([
+    (0, typeorm_1.OneToMany)(() => investment_entity_1.Investment, investment => investment.account),
+    (0, typeorm_1.JoinColumn)({ name: 'investment_ids' }),
+    __metadata("design:type", Array)
+], Account.prototype, "investments", void 0);
+Account = __decorate([
+    (0, typeorm_1.Entity)()
+], Account);
+exports.Account = Account;
+
+
+/***/ }),
+
 /***/ "./libs/common/src/entities/index.ts":
 /*!*******************************************!*\
   !*** ./libs/common/src/entities/index.ts ***!
@@ -936,6 +987,7 @@ __exportStar(__webpack_require__(/*! ./reserve.entity */ "./libs/common/src/enti
 __exportStar(__webpack_require__(/*! ./token.entity */ "./libs/common/src/entities/token.entity.ts"), exports);
 __exportStar(__webpack_require__(/*! ./investment.entity */ "./libs/common/src/entities/investment.entity.ts"), exports);
 __exportStar(__webpack_require__(/*! ./watch-list.entity */ "./libs/common/src/entities/watch-list.entity.ts"), exports);
+__exportStar(__webpack_require__(/*! ./account.entity */ "./libs/common/src/entities/account.entity.ts"), exports);
 
 
 /***/ }),
@@ -956,11 +1008,12 @@ var __decorate = (this && this.__decorate) || function (decorators, target, key,
 var __metadata = (this && this.__metadata) || function (k, v) {
     if (typeof Reflect === "object" && typeof Reflect.metadata === "function") return Reflect.metadata(k, v);
 };
-var _a;
+var _a, _b;
 Object.defineProperty(exports, "__esModule", ({ value: true }));
 exports.Investment = void 0;
 const typeorm_1 = __webpack_require__(/*! typeorm */ "typeorm");
 const pair_entity_1 = __webpack_require__(/*! ./pair.entity */ "./libs/common/src/entities/pair.entity.ts");
+const account_entity_1 = __webpack_require__(/*! ./account.entity */ "./libs/common/src/entities/account.entity.ts");
 let Investment = class Investment {
 };
 __decorate([
@@ -996,6 +1049,11 @@ __decorate([
     (0, typeorm_1.JoinColumn)({ name: 'pair_id' }),
     __metadata("design:type", typeof (_a = typeof pair_entity_1.Pair !== "undefined" && pair_entity_1.Pair) === "function" ? _a : Object)
 ], Investment.prototype, "pair", void 0);
+__decorate([
+    (0, typeorm_1.ManyToOne)(() => account_entity_1.Account, account => account.investments),
+    (0, typeorm_1.JoinColumn)({ name: 'account_id' }),
+    __metadata("design:type", typeof (_b = typeof account_entity_1.Account !== "undefined" && account_entity_1.Account) === "function" ? _b : Object)
+], Investment.prototype, "account", void 0);
 Investment = __decorate([
     (0, typeorm_1.Entity)()
 ], Investment);

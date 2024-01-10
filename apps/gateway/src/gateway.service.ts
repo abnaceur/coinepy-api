@@ -1,7 +1,7 @@
 import { Injectable, Inject, Logger, NotFoundException } from "@nestjs/common";
 import { InjectRepository } from "@nestjs/typeorm";
 import { GatewayRepository } from "./gateway.repository";
-import { Pair, Price, Reserve, Token, WatchList } from "@app/common/entities";
+import { Account, Pair, Price, Reserve, Token, WatchList } from "@app/common/entities";
 import { PairTokenDTO } from "./dto";
 import { DataSource, Repository } from "typeorm";
 import Web3 from "web3";
@@ -20,7 +20,9 @@ export class GatewayService {
     @Inject("bscEndpoint") private bscEndpoint: string,
     @Inject("ethEndpoint") private ethEndpoint: string,
     @InjectRepository(Reserve)
-    private readonly reserveRepository: Repository<Reserve>
+    private readonly reserveRepository: Repository<Reserve>,
+    @InjectRepository(Account)
+    private readonly accountRepository: Repository<Account>
   ) {
     this.bscEndpoint = `https://bsc-dataseed.binance.org/`;
     this.ethEndpoint = `https://mainnet.infura.io/v3/REPLACE_WITH_LOCAL_ID`;
@@ -71,7 +73,7 @@ export class GatewayService {
           request.token0Decimal
         );
 
-        console.log("tokenPrice :", tokenPrice);
+      console.log("tokenPrice :", tokenPrice);
       if (tokenPrice < 0.00001) throw Error("Token Volum is too less!");
 
       // Add new Paris
@@ -413,4 +415,46 @@ export class GatewayService {
 
     return rerveRepository.save(watchList);
   }
+
+  async createAccount(createWatchListDto: any): Promise<any> {
+    const { walletAddress } = createWatchListDto;
+    const queryRunner = this.getQueryRunner();
+    try {
+      await queryRunner.startTransaction();
+
+      // Assuming Pair is the correct entity for your case
+      let existingAccount = await this.accountRepository.findOne({
+        where: { walletAddress: walletAddress },
+      });
+
+      if (existingAccount) return existingAccount;
+
+
+      const newReserve = await this.accountRepository.save({ walletAddress });
+
+      // commit the transaction
+      await queryRunner.commitTransaction();
+      return newReserve; // Returning the result of the save operation
+    } catch (e) {
+      throw e;
+    } finally {
+      // Ensure that the queryRunner is always released
+      await queryRunner.release();
+    }
+  }
+
+  async getAccountInvestment(walletAddress) {
+    const investList = await this.accountRepository
+      .createQueryBuilder("account")
+      .leftJoinAndSelect("account.investments", "investments")
+      .where("account.walletAddress = :walletAddress", { walletAddress })
+      .getMany();
+
+    if (!investList) {
+      throw new NotFoundException(`investList with id ${investList} not found`);
+    }
+
+    return investList;
+  }
+
 }

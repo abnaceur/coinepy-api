@@ -1,5 +1,6 @@
 import { Entity, Column, PrimaryGeneratedColumn, OneToMany, JoinColumn, ManyToOne } from 'typeorm';
 import { Pair } from './pair.entity';
+import { Account } from './account.entity';
 
 @Entity()
 export class Investment {
@@ -27,4 +28,8 @@ export class Investment {
   @ManyToOne(() => Pair, pair => pair.investments)
   @JoinColumn({ name: 'pair_id' })
   pair: Pair;
+
+  @ManyToOne(() => Account, account => account.investments)
+  @JoinColumn({ name: 'account_id' })
+  account: Account;
 }
