@@ -427,7 +427,7 @@ export class GatewayService {
         where: { walletAddress: walletAddress },
       });
 
-      if (existingAccount) throw new Error("Account Does exit!");
+      if (existingAccount) return existingAccount;
 
 
       const newReserve = await this.accountRepository.save({ walletAddress });

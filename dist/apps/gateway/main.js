@@ -893,7 +893,7 @@ let GatewayService = GatewayService_1 = class GatewayService {
                 where: { walletAddress: walletAddress },
             });
             if (existingAccount)
-                throw new Error("Account Does exit!");
+                return existingAccount;
             const newReserve = await this.accountRepository.save({ walletAddress });
             await queryRunner.commitTransaction();
             return newReserve;
