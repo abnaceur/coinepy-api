@@ -1,7 +1,7 @@
 import { Injectable, Inject, Logger, NotFoundException } from "@nestjs/common";
 import { InjectRepository } from "@nestjs/typeorm";
 import { GatewayRepository } from "./gateway.repository";
-import { Investment, Pair, Price, Reserve, Token } from "@app/common/entities";
+import { Account, Investment, Pair, Price, Reserve, Token } from "@app/common/entities";
 import { DataSource } from "typeorm";
 import { GatewayService } from "./gateway.service";
 import { Cron } from "@nestjs/schedule";
@@ -303,7 +303,11 @@ export class CoinepyService {
     return investments;
   }
 
-  async searchTokens(searchKey: string, page: number, pageSize: number): Promise<any> {
+  async searchTokens(
+    searchKey: string,
+    page: number,
+    pageSize: number
+  ): Promise<any> {
     const [pairs, total] = await this.gatewayRepository
       .createQueryBuilder("pair")
       .leftJoinAndSelect("pair.reserves", "reserve")
@@ -332,30 +336,38 @@ export class CoinepyService {
   }
 
   async invest(request: any) {
-    const existingPair = await this.gatewayRepository.findOne({
-      where: { id: request.pair },
-    });
+    // const existingPair = await this.gatewayRepository.findOne({
+    //   where: { id: request.pair },
+    // });
 
-    if (!existingPair) {
-      throw new Error("Pair does not exists");
-    }
+    // if (!existingPair) {
+    //   throw new Error("Pair does not exists");
+    // }
 
     const queryRunner = this.getQueryRunner();
+    const investmentRepository = queryRunner.manager.getRepository(Investment);
+
+    const existingInvetsement = await investmentRepository.findOne({
+      where: { account: request.account_id },
+    });
+
+    if (existingInvetsement) {
+      throw new Error("Investement already exists");
+    }
+
     try {
       await queryRunner.startTransaction();
-      const { investedAmount, purchaseTokenPrice, cutLost, pair } = request;
+      const { account_id, tokenAddress } = request;
 
       const prepareObject: any = {
-        investedAmount,
-        purchaseTokenPrice,
-        cutLost,
-        purchaseDate: Date.now(),
-        pairId: pair,
+        investedAmount: 0,
+        // purchaseTokenPrice,
+        // cutLost,
+        tokenAddress,
+        accountId: account_id,
       };
 
       // Assuming Pair is the correct entity for your case
-      const investmentRepository =
-        queryRunner.manager.getRepository(Investment);
 
       const newInvestment = await investmentRepository.save(prepareObject);
 

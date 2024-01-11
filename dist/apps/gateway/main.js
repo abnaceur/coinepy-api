@@ -270,24 +270,22 @@ let CoinepyService = CoinepyService_1 = class CoinepyService {
         };
     }
     async invest(request) {
-        const existingPair = await this.gatewayRepository.findOne({
-            where: { id: request.pair },
-        });
-        if (!existingPair) {
-            throw new Error("Pair does not exists");
-        }
         const queryRunner = this.getQueryRunner();
+        const investmentRepository = queryRunner.manager.getRepository(entities_1.Investment);
+        const existingInvetsement = await investmentRepository.findOne({
+            where: { account: request.account_id },
+        });
+        if (existingInvetsement) {
+            throw new Error("Investement already exists");
+        }
         try {
             await queryRunner.startTransaction();
-            const { investedAmount, purchaseTokenPrice, cutLost, pair } = request;
+            const { account_id, tokenAddress } = request;
             const prepareObject = {
-                investedAmount,
-                purchaseTokenPrice,
-                cutLost,
-                purchaseDate: Date.now(),
-                pairId: pair,
+                investedAmount: 0,
+                tokenAddress,
+                accountId: account_id,
             };
-            const investmentRepository = queryRunner.manager.getRepository(entities_1.Investment);
             const newInvestment = await investmentRepository.save(prepareObject);
             await queryRunner.commitTransaction();
             return newInvestment;
