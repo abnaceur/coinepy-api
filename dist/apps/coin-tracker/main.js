@@ -1008,7 +1008,7 @@ var __decorate = (this && this.__decorate) || function (decorators, target, key,
 var __metadata = (this && this.__metadata) || function (k, v) {
     if (typeof Reflect === "object" && typeof Reflect.metadata === "function") return Reflect.metadata(k, v);
 };
-var _a, _b;
+var _a, _b, _c;
 Object.defineProperty(exports, "__esModule", ({ value: true }));
 exports.Investment = void 0;
 const typeorm_1 = __webpack_require__(/*! typeorm */ "typeorm");
@@ -1037,8 +1037,8 @@ __decorate([
     __metadata("design:type", String)
 ], Investment.prototype, "retreivedAmount", void 0);
 __decorate([
-    (0, typeorm_1.Column)(),
-    __metadata("design:type", String)
+    (0, typeorm_1.Column)({ type: 'timestamp', default: () => 'CURRENT_TIMESTAMP' }),
+    __metadata("design:type", typeof (_a = typeof Date !== "undefined" && Date) === "function" ? _a : Object)
 ], Investment.prototype, "purchaseDate", void 0);
 __decorate([
     (0, typeorm_1.Column)({ name: 'token_address', nullable: true }),
@@ -1047,12 +1047,12 @@ __decorate([
 __decorate([
     (0, typeorm_1.ManyToOne)(() => pair_entity_1.Pair, pair => pair.investments),
     (0, typeorm_1.JoinColumn)({ name: 'pair_id' }),
-    __metadata("design:type", typeof (_a = typeof pair_entity_1.Pair !== "undefined" && pair_entity_1.Pair) === "function" ? _a : Object)
+    __metadata("design:type", typeof (_b = typeof pair_entity_1.Pair !== "undefined" && pair_entity_1.Pair) === "function" ? _b : Object)
 ], Investment.prototype, "pair", void 0);
 __decorate([
     (0, typeorm_1.ManyToOne)(() => account_entity_1.Account, account => account.investments),
     (0, typeorm_1.JoinColumn)({ name: 'account_id' }),
-    __metadata("design:type", typeof (_b = typeof account_entity_1.Account !== "undefined" && account_entity_1.Account) === "function" ? _b : Object)
+    __metadata("design:type", typeof (_c = typeof account_entity_1.Account !== "undefined" && account_entity_1.Account) === "function" ? _c : Object)
 ], Investment.prototype, "account", void 0);
 Investment = __decorate([
     (0, typeorm_1.Entity)()

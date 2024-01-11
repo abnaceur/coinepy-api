@@ -19,8 +19,8 @@ export class Investment {
   @Column({ name: 'retreived_amount', nullable: true })
   retreivedAmount: string;
 
-  @Column()
-  purchaseDate: string;
+  @Column({ type: 'timestamp', default: () => 'CURRENT_TIMESTAMP' })
+  purchaseDate: Date;
 
   @Column({ name: 'token_address', nullable: true })
   tokenAddress: string;
