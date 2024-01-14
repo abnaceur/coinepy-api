@@ -1,8 +1,15 @@
 import { Injectable, Inject, Logger, NotFoundException } from "@nestjs/common";
 import { InjectRepository } from "@nestjs/typeorm";
 import { GatewayRepository } from "./gateway.repository";
-import { Account, Investment, Pair, Price, Reserve, Token } from "@app/common/entities";
-import { DataSource } from "typeorm";
+import {
+  Account,
+  Investment,
+  Pair,
+  Price,
+  Reserve,
+  Token,
+} from "@app/common/entities";
+import { DataSource, Repository } from "typeorm";
 import { GatewayService } from "./gateway.service";
 import { Cron } from "@nestjs/schedule";
 import { MailingService } from "./mailing/mailing.service";
@@ -16,7 +23,9 @@ export class CoinepyService {
     @InjectRepository(Pair)
     private readonly gatewayRepository: GatewayRepository,
     private readonly mailingService: MailingService,
-    private readonly gatewayService: GatewayService
+    private readonly gatewayService: GatewayService,
+    @InjectRepository(Investment)
+    private readonly investementRepository: Repository<Investment>
   ) {}
 
   getQueryRunner() {
@@ -284,6 +293,27 @@ export class CoinepyService {
     return investments;
   }
 
+  async getInvestByAccountID(accountId: number): Promise<Investment[]> {
+    try {
+      const investments = await this.investementRepository
+        .createQueryBuilder("investment")
+        .where("investment.account = :accountId", { accountId })
+        .getMany();
+
+      if (!investments || investments.length === 0) {
+        throw new NotFoundException(
+          `No investments found for account with id ${accountId}`
+        );
+      }
+
+      return investments;
+    } catch (error) {
+      throw new NotFoundException(
+        `No investments found for account with id ${accountId}`
+      );
+    }
+  }
+
   async getInvestByPairId(pairId: number): Promise<Investment[]> {
     const investments = await this.gatewayRepository
       .createQueryBuilder("investment")
@@ -348,23 +378,24 @@ export class CoinepyService {
     const investmentRepository = queryRunner.manager.getRepository(Investment);
 
     const existingInvetsement = await investmentRepository.findOne({
-      where: { account: request.account_id },
+      where: { tokenAddress: request.investement.tokenAddress },
     });
 
     if (existingInvetsement) {
-      throw new Error("Investement already exists");
+      console.log("Investement already exists");
+      return { code: 500, msg: "Investement already exists" };
     }
 
     try {
       await queryRunner.startTransaction();
-      const { account_id, tokenAddress } = request;
+      // const { investement } = request:;
 
       const prepareObject: any = {
-        investedAmount: 0,
+        // investedAmount: 0,
         // purchaseTokenPrice,
         // cutLost,
-        tokenAddress,
-        accountId: account_id,
+        tokenAddress: request.investement.tokenAddress,
+        account: request.investement.account_id,
       };
 
       // Assuming Pair is the correct entity for your case

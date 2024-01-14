@@ -22,7 +22,7 @@ var __param = (this && this.__param) || function (paramIndex, decorator) {
     return function (target, key) { decorator(target, key, paramIndex); }
 };
 var CoinepyService_1;
-var _a, _b, _c, _d;
+var _a, _b, _c, _d, _e;
 Object.defineProperty(exports, "__esModule", ({ value: true }));
 exports.CoinepyService = void 0;
 const common_1 = __webpack_require__(/*! @nestjs/common */ "@nestjs/common");
@@ -33,11 +33,12 @@ const typeorm_2 = __webpack_require__(/*! typeorm */ "typeorm");
 const gateway_service_1 = __webpack_require__(/*! ./gateway.service */ "./apps/gateway/src/gateway.service.ts");
 const mailing_service_1 = __webpack_require__(/*! ./mailing/mailing.service */ "./apps/gateway/src/mailing/mailing.service.ts");
 let CoinepyService = CoinepyService_1 = class CoinepyService {
-    constructor(datasource, gatewayRepository, mailingService, gatewayService) {
+    constructor(datasource, gatewayRepository, mailingService, gatewayService, investementRepository) {
         this.datasource = datasource;
         this.gatewayRepository = gatewayRepository;
         this.mailingService = mailingService;
         this.gatewayService = gatewayService;
+        this.investementRepository = investementRepository;
         this.logger = new common_1.Logger(CoinepyService_1.name);
     }
     getQueryRunner() {
@@ -233,6 +234,21 @@ let CoinepyService = CoinepyService_1 = class CoinepyService {
             .getMany();
         return investments;
     }
+    async getInvestByAccountID(accountId) {
+        try {
+            const investments = await this.investementRepository
+                .createQueryBuilder("investment")
+                .where("investment.account = :accountId", { accountId })
+                .getMany();
+            if (!investments || investments.length === 0) {
+                throw new common_1.NotFoundException(`No investments found for account with id ${accountId}`);
+            }
+            return investments;
+        }
+        catch (error) {
+            throw new common_1.NotFoundException(`No investments found for account with id ${accountId}`);
+        }
+    }
     async getInvestByPairId(pairId) {
         const investments = await this.gatewayRepository
             .createQueryBuilder("investment")
@@ -273,18 +289,17 @@ let CoinepyService = CoinepyService_1 = class CoinepyService {
         const queryRunner = this.getQueryRunner();
         const investmentRepository = queryRunner.manager.getRepository(entities_1.Investment);
         const existingInvetsement = await investmentRepository.findOne({
-            where: { account: request.account_id },
+            where: { tokenAddress: request.investement.tokenAddress },
         });
         if (existingInvetsement) {
-            throw new Error("Investement already exists");
+            console.log("Investement already exists");
+            return { code: 500, msg: "Investement already exists" };
         }
         try {
             await queryRunner.startTransaction();
-            const { account_id, tokenAddress } = request;
             const prepareObject = {
-                investedAmount: 0,
-                tokenAddress,
-                accountId: account_id,
+                tokenAddress: request.investement.tokenAddress,
+                account: request.investement.account_id,
             };
             const newInvestment = await investmentRepository.save(prepareObject);
             await queryRunner.commitTransaction();
@@ -298,7 +313,8 @@ let CoinepyService = CoinepyService_1 = class CoinepyService {
 CoinepyService = CoinepyService_1 = __decorate([
     (0, common_1.Injectable)(),
     __param(1, (0, typeorm_1.InjectRepository)(entities_1.Pair)),
-    __metadata("design:paramtypes", [typeof (_a = typeof typeorm_2.DataSource !== "undefined" && typeorm_2.DataSource) === "function" ? _a : Object, typeof (_b = typeof gateway_repository_1.GatewayRepository !== "undefined" && gateway_repository_1.GatewayRepository) === "function" ? _b : Object, typeof (_c = typeof mailing_service_1.MailingService !== "undefined" && mailing_service_1.MailingService) === "function" ? _c : Object, typeof (_d = typeof gateway_service_1.GatewayService !== "undefined" && gateway_service_1.GatewayService) === "function" ? _d : Object])
+    __param(4, (0, typeorm_1.InjectRepository)(entities_1.Investment)),
+    __metadata("design:paramtypes", [typeof (_a = typeof typeorm_2.DataSource !== "undefined" && typeorm_2.DataSource) === "function" ? _a : Object, typeof (_b = typeof gateway_repository_1.GatewayRepository !== "undefined" && gateway_repository_1.GatewayRepository) === "function" ? _b : Object, typeof (_c = typeof mailing_service_1.MailingService !== "undefined" && mailing_service_1.MailingService) === "function" ? _c : Object, typeof (_d = typeof gateway_service_1.GatewayService !== "undefined" && gateway_service_1.GatewayService) === "function" ? _d : Object, typeof (_e = typeof typeorm_2.Repository !== "undefined" && typeorm_2.Repository) === "function" ? _e : Object])
 ], CoinepyService);
 exports.CoinepyService = CoinepyService;
 
@@ -372,8 +388,8 @@ let GatewayController = class GatewayController {
     async investInToken(request) {
         return this.coinepyService.invest(request);
     }
-    async getInvestInToken(pairID) {
-        return this.coinepyService.getInvestByPairId(pairID);
+    async getInvestInTokenByAccountId(accountId) {
+        return this.coinepyService.getInvestByAccountID(accountId);
     }
     async getInvest() {
         return this.coinepyService.getInvest();
@@ -451,12 +467,12 @@ __decorate([
     __metadata("design:returntype", Promise)
 ], GatewayController.prototype, "investInToken", null);
 __decorate([
-    (0, common_1.Get)("invest/:pairId"),
-    __param(0, (0, common_1.Param)("pairId")),
+    (0, common_1.Get)("invest/:accountId"),
+    __param(0, (0, common_1.Param)("accountId")),
     __metadata("design:type", Function),
     __metadata("design:paramtypes", [Number]),
     __metadata("design:returntype", Promise)
-], GatewayController.prototype, "getInvestInToken", null);
+], GatewayController.prototype, "getInvestInTokenByAccountId", null);
 __decorate([
     (0, common_1.Get)("invest"),
     __metadata("design:type", Function),
@@ -566,7 +582,7 @@ GatewayModule = __decorate([
                 entities: [entities_1.WatchList, entities_1.Pair, entities_1.Price, entities_1.Reserve, entities_1.Token, entities_1.Investment, entities_1.Account],
                 synchronize: true,
             }),
-            typeorm_1.TypeOrmModule.forFeature([entities_1.Pair, entities_1.Price, entities_1.Reserve, entities_1.Token, entities_1.Account]),
+            typeorm_1.TypeOrmModule.forFeature([entities_1.Pair, entities_1.Price, entities_1.Reserve, entities_1.Token, entities_1.Account, entities_1.Investment]),
             mailing_module_1.MailingModule,
         ],
         controllers: [gateway_controller_1.GatewayController],
@@ -1296,11 +1312,11 @@ __decorate([
     __metadata("design:type", String)
 ], Investment.prototype, "investedAmount", void 0);
 __decorate([
-    (0, typeorm_1.Column)(),
+    (0, typeorm_1.Column)({ name: 'purchase_token_price', nullable: true }),
     __metadata("design:type", String)
 ], Investment.prototype, "purchaseTokenPrice", void 0);
 __decorate([
-    (0, typeorm_1.Column)(),
+    (0, typeorm_1.Column)({ name: 'cutLost', nullable: true }),
     __metadata("design:type", String)
 ], Investment.prototype, "cutLost", void 0);
 __decorate([

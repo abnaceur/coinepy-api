@@ -33,7 +33,7 @@ import { MailingService } from "./mailing/mailing.service";
       entities: [WatchList,  Pair, Price, Reserve, Token, Investment, Account],
       synchronize: true,
     }),
-    TypeOrmModule.forFeature([Pair, Price, Reserve, Token, Account]),
+    TypeOrmModule.forFeature([Pair, Price, Reserve, Token, Account, Investment]),
     MailingModule,
   ],
   controllers: [GatewayController],

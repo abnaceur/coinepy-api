@@ -58,9 +58,14 @@ export class GatewayController {
     return this.coinepyService.invest(request);
   }
 
-  @Get("invest/:pairId")
-  async getInvestInToken(@Param("pairId") pairID: number) {
-    return this.coinepyService.getInvestByPairId(pairID);
+  // @Get("invest/:pairId")
+  // async getInvestInToken(@Param("pairId") pairID: number) {
+  //   return this.coinepyService.getInvestByPairId(pairID);
+  // }
+
+  @Get("invest/:accountId")
+  async getInvestInTokenByAccountId(@Param("accountId") accountId: number) {
+    return this.coinepyService.getInvestByAccountID(accountId);
   }
 
   @Get("invest")

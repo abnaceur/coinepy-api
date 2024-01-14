@@ -10,10 +10,10 @@ export class Investment {
   @Column({ name: 'invested_amount', nullable: true })
   investedAmount: string;
 
-  @Column()
+  @Column({ name: 'purchase_token_price', nullable: true })
   purchaseTokenPrice: string;
 
-  @Column()
+  @Column({ name: 'cutLost', nullable: true })
   cutLost: string;
 
   @Column({ name: 'retreived_amount', nullable: true })
