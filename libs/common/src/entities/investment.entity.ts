@@ -25,6 +25,9 @@ export class Investment {
   @Column({ name: 'token_address', nullable: true })
   tokenAddress: string;
 
+  @Column({ name: 'blockchain', nullable: false })
+  blockchain: string;
+
   @ManyToOne(() => Pair, pair => pair.investments)
   @JoinColumn({ name: 'pair_id' })
   pair: Pair;

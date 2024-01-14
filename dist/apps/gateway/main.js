@@ -234,14 +234,15 @@ let CoinepyService = CoinepyService_1 = class CoinepyService {
             .getMany();
         return investments;
     }
-    async getInvestByAccountID(accountId) {
+    async getInvestByAccountID(accountId, blockchain) {
         try {
             const investments = await this.investementRepository
                 .createQueryBuilder("investment")
                 .where("investment.account = :accountId", { accountId })
+                .where("investment.blockchain = :blockchain", { blockchain })
                 .getMany();
             if (!investments || investments.length === 0) {
-                throw new common_1.NotFoundException(`No investments found for account with id ${accountId}`);
+                throw new common_1.NotFoundException(`No investments found for account with id ${accountId} or blockchain ${blockchain}`);
             }
             return investments;
         }
@@ -286,10 +287,18 @@ let CoinepyService = CoinepyService_1 = class CoinepyService {
         };
     }
     async invest(request) {
+        console.log("request.investement.blockchain :", request);
+        if (request.investement.blockchain !== "BSC") {
+            console.log("Blockchain not supported yet");
+            return { code: 500, msg: "Blockchain not supported yet" };
+        }
         const queryRunner = this.getQueryRunner();
         const investmentRepository = queryRunner.manager.getRepository(entities_1.Investment);
         const existingInvetsement = await investmentRepository.findOne({
-            where: { tokenAddress: request.investement.tokenAddress },
+            where: {
+                tokenAddress: request.investement.tokenAddress,
+                blockchain: request.investement.blockchain,
+            },
         });
         if (existingInvetsement) {
             console.log("Investement already exists");
@@ -300,6 +309,7 @@ let CoinepyService = CoinepyService_1 = class CoinepyService {
             const prepareObject = {
                 tokenAddress: request.investement.tokenAddress,
                 account: request.investement.account_id,
+                blockchain: request.investement.blockchain,
             };
             const newInvestment = await investmentRepository.save(prepareObject);
             await queryRunner.commitTransaction();
@@ -388,8 +398,8 @@ let GatewayController = class GatewayController {
     async investInToken(request) {
         return this.coinepyService.invest(request);
     }
-    async getInvestInTokenByAccountId(accountId) {
-        return this.coinepyService.getInvestByAccountID(accountId);
+    async getInvestInTokenByAccountId(accountId, blockchain) {
+        return this.coinepyService.getInvestByAccountID(accountId, blockchain);
     }
     async getInvest() {
         return this.coinepyService.getInvest();
@@ -467,10 +477,11 @@ __decorate([
     __metadata("design:returntype", Promise)
 ], GatewayController.prototype, "investInToken", null);
 __decorate([
-    (0, common_1.Get)("invest/:accountId"),
+    (0, common_1.Get)("invest/:accountId/:blockchain"),
     __param(0, (0, common_1.Param)("accountId")),
+    __param(1, (0, common_1.Param)("blockchain")),
     __metadata("design:type", Function),
-    __metadata("design:paramtypes", [Number]),
+    __metadata("design:paramtypes", [Number, String]),
     __metadata("design:returntype", Promise)
 ], GatewayController.prototype, "getInvestInTokenByAccountId", null);
 __decorate([
@@ -1331,6 +1342,10 @@ __decorate([
     (0, typeorm_1.Column)({ name: 'token_address', nullable: true }),
     __metadata("design:type", String)
 ], Investment.prototype, "tokenAddress", void 0);
+__decorate([
+    (0, typeorm_1.Column)({ name: 'blockchain', nullable: false }),
+    __metadata("design:type", String)
+], Investment.prototype, "blockchain", void 0);
 __decorate([
     (0, typeorm_1.ManyToOne)(() => pair_entity_1.Pair, pair => pair.investments),
     (0, typeorm_1.JoinColumn)({ name: 'pair_id' }),

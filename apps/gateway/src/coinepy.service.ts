@@ -293,16 +293,20 @@ export class CoinepyService {
     return investments;
   }
 
-  async getInvestByAccountID(accountId: number): Promise<Investment[]> {
+  async getInvestByAccountID(
+    accountId: number,
+    blockchain: string
+  ): Promise<Investment[]> {
     try {
       const investments = await this.investementRepository
         .createQueryBuilder("investment")
         .where("investment.account = :accountId", { accountId })
+        .where("investment.blockchain = :blockchain", { blockchain })
         .getMany();
 
       if (!investments || investments.length === 0) {
         throw new NotFoundException(
-          `No investments found for account with id ${accountId}`
+          `No investments found for account with id ${accountId} or blockchain ${blockchain}`
         );
       }
 
@@ -374,11 +378,20 @@ export class CoinepyService {
     //   throw new Error("Pair does not exists");
     // }
 
+    console.log("request.investement.blockchain :", request)
+    if (request.investement.blockchain !== "BSC") {
+      console.log("Blockchain not supported yet");
+      return { code: 500, msg: "Blockchain not supported yet" };
+    }
+
     const queryRunner = this.getQueryRunner();
     const investmentRepository = queryRunner.manager.getRepository(Investment);
 
     const existingInvetsement = await investmentRepository.findOne({
-      where: { tokenAddress: request.investement.tokenAddress },
+      where: {
+        tokenAddress: request.investement.tokenAddress,
+        blockchain: request.investement.blockchain,
+      },
     });
 
     if (existingInvetsement) {
@@ -396,6 +409,7 @@ export class CoinepyService {
         // cutLost,
         tokenAddress: request.investement.tokenAddress,
         account: request.investement.account_id,
+        blockchain: request.investement.blockchain,
       };
 
       // Assuming Pair is the correct entity for your case

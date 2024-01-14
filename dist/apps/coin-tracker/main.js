@@ -1045,6 +1045,10 @@ __decorate([
     __metadata("design:type", String)
 ], Investment.prototype, "tokenAddress", void 0);
 __decorate([
+    (0, typeorm_1.Column)({ name: 'blockchain', nullable: false }),
+    __metadata("design:type", String)
+], Investment.prototype, "blockchain", void 0);
+__decorate([
     (0, typeorm_1.ManyToOne)(() => pair_entity_1.Pair, pair => pair.investments),
     (0, typeorm_1.JoinColumn)({ name: 'pair_id' }),
     __metadata("design:type", typeof (_b = typeof pair_entity_1.Pair !== "undefined" && pair_entity_1.Pair) === "function" ? _b : Object)
