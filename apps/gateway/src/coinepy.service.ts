@@ -369,42 +369,55 @@ export class CoinepyService {
     };
   }
 
+  isValidTokenAddress(address) {
+    // Define a regular expression pattern for a valid token address
+    const tokenAddressPattern = /^0x[0-9a-fA-F]{40}$/;
+
+    // Check if the provided address matches the pattern
+    return tokenAddressPattern.test(address);
+  }
+
   async invest(request: any) {
-    // const existingPair = await this.gatewayRepository.findOne({
-    //   where: { id: request.pair },
-    // });
-
-    // if (!existingPair) {
-    //   throw new Error("Pair does not exists");
-    // }
-
-    console.log("request.investement.blockchain :", request)
-    if (request.investement.blockchain !== "BSC") {
-      console.log("Blockchain not supported yet");
-      return { code: 500, msg: "Blockchain not supported yet" };
-    }
-
     const queryRunner = this.getQueryRunner();
-    const investmentRepository = queryRunner.manager.getRepository(Investment);
-
-    const existingInvetsement = await investmentRepository.findOne({
-      where: {
-        tokenAddress: request.investement.tokenAddress,
-        blockchain: request.investement.blockchain,
-      },
-    });
-
-    if (existingInvetsement) {
-      console.log("Investement already exists");
-      return { code: 500, msg: "Investement already exists" };
-    }
 
     try {
+      if (request.investement.blockchain !== "BSC") {
+        console.log("Blockchain not supported yet");
+        return { code: 500, msg: "Blockchain not supported yet" };
+      }
+
+      if (!this.isValidTokenAddress(request.investement.tokenAddress))
+        return { code: 500, msg: "Token address is not valid." };
+
+      const investmentRepository =
+        queryRunner.manager.getRepository(Investment);
+
+      const existingInvetsement = await investmentRepository.findOne({
+        where: {
+          tokenAddress: request.investement.tokenAddress,
+          blockchain: request.investement.blockchain,
+        },
+      });
+
+      if (existingInvetsement) {
+        console.log("Investement already exists");
+        return { code: 500, msg: "Investement already exists" };
+      }
+
+      // Get the almce pf the account
+      let accountBalanaceOf = await this.gatewayService.getAccountBalance(
+        request.investement.account_id,
+        request.investement.tokenAddress,
+        request.investement.blockchain
+      );
+
+      if (accountBalanaceOf == 0)
+        return { code: 500, msg: "This account balance is 0" };
+
       await queryRunner.startTransaction();
-      // const { investement } = request:;
 
       const prepareObject: any = {
-        // investedAmount: 0,
+        investedAmount: accountBalanaceOf,
         // purchaseTokenPrice,
         // cutLost,
         tokenAddress: request.investement.tokenAddress,
@@ -420,6 +433,9 @@ export class CoinepyService {
       await queryRunner.commitTransaction();
 
       return newInvestment; // Returning the result of the save operation
+    } catch (err) {
+      console.log("Error : ", err);
+      return { ccode: 500, msg: "An Error occured!" };
     } finally {
       // Ensure that the queryRunner is always released
       await queryRunner.release();

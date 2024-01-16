@@ -1,7 +1,14 @@
 import { Injectable, Inject, Logger, NotFoundException } from "@nestjs/common";
 import { InjectRepository } from "@nestjs/typeorm";
 import { GatewayRepository } from "./gateway.repository";
-import { Account, Pair, Price, Reserve, Token, WatchList } from "@app/common/entities";
+import {
+  Account,
+  Pair,
+  Price,
+  Reserve,
+  Token,
+  WatchList,
+} from "@app/common/entities";
 import { PairTokenDTO } from "./dto";
 import { DataSource, Repository } from "typeorm";
 import Web3 from "web3";
@@ -429,7 +436,6 @@ export class GatewayService {
 
       if (existingAccount) return existingAccount;
 
-
       const newReserve = await this.accountRepository.save({ walletAddress });
 
       // commit the transaction
@@ -457,4 +463,21 @@ export class GatewayService {
     return investList;
   }
 
+  async getAccountBalance(account_id, tokenAddress, blockchain) {
+    let existingAccount = await this.accountRepository.findOne({
+      where: { id: account_id },
+    });
+
+    if (!existingAccount) return { code: 404, msg: "Account Does not exist" };
+
+    console.log("existingAccount :", existingAccount);
+
+    this.initProvider(blockchain);
+    this.initContract(coinERC20Contract, { pairAddress: tokenAddress });
+    const acountBalanace = await this.contract.methods
+      .balanceOf(existingAccount.walletAddress)
+      .call();
+
+    return acountBalanace.toString();
+  }
 }

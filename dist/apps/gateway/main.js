@@ -286,27 +286,36 @@ let CoinepyService = CoinepyService_1 = class CoinepyService {
             currentPage: page,
         };
     }
+    isValidTokenAddress(address) {
+        const tokenAddressPattern = /^0x[0-9a-fA-F]{40}$/;
+        return tokenAddressPattern.test(address);
+    }
     async invest(request) {
-        console.log("request.investement.blockchain :", request);
-        if (request.investement.blockchain !== "BSC") {
-            console.log("Blockchain not supported yet");
-            return { code: 500, msg: "Blockchain not supported yet" };
-        }
         const queryRunner = this.getQueryRunner();
-        const investmentRepository = queryRunner.manager.getRepository(entities_1.Investment);
-        const existingInvetsement = await investmentRepository.findOne({
-            where: {
-                tokenAddress: request.investement.tokenAddress,
-                blockchain: request.investement.blockchain,
-            },
-        });
-        if (existingInvetsement) {
-            console.log("Investement already exists");
-            return { code: 500, msg: "Investement already exists" };
-        }
         try {
+            if (request.investement.blockchain !== "BSC") {
+                console.log("Blockchain not supported yet");
+                return { code: 500, msg: "Blockchain not supported yet" };
+            }
+            if (!this.isValidTokenAddress(request.investement.tokenAddress))
+                return { code: 500, msg: "Token address is not valid." };
+            const investmentRepository = queryRunner.manager.getRepository(entities_1.Investment);
+            const existingInvetsement = await investmentRepository.findOne({
+                where: {
+                    tokenAddress: request.investement.tokenAddress,
+                    blockchain: request.investement.blockchain,
+                },
+            });
+            if (existingInvetsement) {
+                console.log("Investement already exists");
+                return { code: 500, msg: "Investement already exists" };
+            }
+            let accountBalanaceOf = await this.gatewayService.getAccountBalance(request.investement.account_id, request.investement.tokenAddress, request.investement.blockchain);
+            if (accountBalanaceOf == 0)
+                return { code: 500, msg: "This account balance is 0" };
             await queryRunner.startTransaction();
             const prepareObject = {
+                investedAmount: accountBalanaceOf,
                 tokenAddress: request.investement.tokenAddress,
                 account: request.investement.account_id,
                 blockchain: request.investement.blockchain,
@@ -314,6 +323,10 @@ let CoinepyService = CoinepyService_1 = class CoinepyService {
             const newInvestment = await investmentRepository.save(prepareObject);
             await queryRunner.commitTransaction();
             return newInvestment;
+        }
+        catch (err) {
+            console.log("Error : ", err);
+            return { ccode: 500, msg: "An Error occured!" };
         }
         finally {
             await queryRunner.release();
@@ -950,6 +963,20 @@ let GatewayService = GatewayService_1 = class GatewayService {
             throw new common_1.NotFoundException(`investList with id ${investList} not found`);
         }
         return investList;
+    }
+    async getAccountBalance(account_id, tokenAddress, blockchain) {
+        let existingAccount = await this.accountRepository.findOne({
+            where: { id: account_id },
+        });
+        if (!existingAccount)
+            return { code: 404, msg: "Account Does not exist" };
+        console.log("existingAccount :", existingAccount);
+        this.initProvider(blockchain);
+        this.initContract(services_1.coinERC20Contract, { pairAddress: tokenAddress });
+        const acountBalanace = await this.contract.methods
+            .balanceOf(existingAccount.walletAddress)
+            .call();
+        return acountBalanace.toString();
     }
 };
 GatewayService = GatewayService_1 = __decorate([
