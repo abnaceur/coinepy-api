@@ -600,7 +600,7 @@ GatewayModule = __decorate([
                 type: "mysql",
                 host: "localhost",
                 port: 3306,
-                username: "abn",
+                username: "root",
                 password: "root",
                 database: "coinepy",
                 entities: [entities_1.WatchList, entities_1.Pair, entities_1.Price, entities_1.Reserve, entities_1.Token, entities_1.Investment, entities_1.Account],
