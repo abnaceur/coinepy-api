@@ -1025,11 +1025,11 @@ __decorate([
     __metadata("design:type", String)
 ], Investment.prototype, "investedAmount", void 0);
 __decorate([
-    (0, typeorm_1.Column)(),
+    (0, typeorm_1.Column)({ name: 'purchase_token_price', nullable: true }),
     __metadata("design:type", String)
 ], Investment.prototype, "purchaseTokenPrice", void 0);
 __decorate([
-    (0, typeorm_1.Column)(),
+    (0, typeorm_1.Column)({ name: 'cutLost', nullable: true }),
     __metadata("design:type", String)
 ], Investment.prototype, "cutLost", void 0);
 __decorate([
@@ -1044,6 +1044,10 @@ __decorate([
     (0, typeorm_1.Column)({ name: 'token_address', nullable: true }),
     __metadata("design:type", String)
 ], Investment.prototype, "tokenAddress", void 0);
+__decorate([
+    (0, typeorm_1.Column)({ name: 'blockchain', nullable: false }),
+    __metadata("design:type", String)
+], Investment.prototype, "blockchain", void 0);
 __decorate([
     (0, typeorm_1.ManyToOne)(() => pair_entity_1.Pair, pair => pair.investments),
     (0, typeorm_1.JoinColumn)({ name: 'pair_id' }),

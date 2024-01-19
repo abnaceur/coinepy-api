@@ -7,7 +7,7 @@ export class GatewayController {
   constructor(
     private readonly gatewayService: GatewayService,
     private readonly coinepyService: CoinepyService
-  ) { }
+  ) {}
 
   @Post("add")
   async addNewCoin(@Body() request: any) {
@@ -58,9 +58,17 @@ export class GatewayController {
     return this.coinepyService.invest(request);
   }
 
-  @Get("invest/:pairId")
-  async getInvestInToken(@Param("pairId") pairID: number) {
-    return this.coinepyService.getInvestByPairId(pairID);
+  // @Get("invest/:pairId")
+  // async getInvestInToken(@Param("pairId") pairID: number) {
+  //   return this.coinepyService.getInvestByPairId(pairID);
+  // }
+
+  @Get("invest/:accountId/:blockchain")
+  async getInvestInTokenByAccountId(
+    @Param("accountId") accountId: number,
+    @Param("blockchain") blockchain: string
+  ) {
+    return this.coinepyService.getInvestByAccountID(accountId, blockchain);
   }
 
   @Get("invest")
@@ -97,10 +105,7 @@ export class GatewayController {
   }
 
   @Get("account/invest/:address")
-  async getAccountInvestmentController(
-    @Param("address") address: string,
-  ) {
+  async getAccountInvestmentController(@Param("address") address: string) {
     return this.gatewayService.getAccountInvestment(address);
   }
-
 }

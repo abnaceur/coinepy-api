@@ -1,8 +1,15 @@
 import { Injectable, Inject, Logger, NotFoundException } from "@nestjs/common";
 import { InjectRepository } from "@nestjs/typeorm";
 import { GatewayRepository } from "./gateway.repository";
-import { Account, Investment, Pair, Price, Reserve, Token } from "@app/common/entities";
-import { DataSource } from "typeorm";
+import {
+  Account,
+  Investment,
+  Pair,
+  Price,
+  Reserve,
+  Token,
+} from "@app/common/entities";
+import { DataSource, Repository } from "typeorm";
 import { GatewayService } from "./gateway.service";
 import { Cron } from "@nestjs/schedule";
 import { MailingService } from "./mailing/mailing.service";
@@ -16,7 +23,9 @@ export class CoinepyService {
     @InjectRepository(Pair)
     private readonly gatewayRepository: GatewayRepository,
     private readonly mailingService: MailingService,
-    private readonly gatewayService: GatewayService
+    private readonly gatewayService: GatewayService,
+    @InjectRepository(Investment)
+    private readonly investementRepository: Repository<Investment>
   ) {}
 
   getQueryRunner() {
@@ -284,6 +293,31 @@ export class CoinepyService {
     return investments;
   }
 
+  async getInvestByAccountID(
+    accountId: number,
+    blockchain: string
+  ): Promise<Investment[]> {
+    try {
+      const investments = await this.investementRepository
+        .createQueryBuilder("investment")
+        .where("investment.account = :accountId", { accountId })
+        .where("investment.blockchain = :blockchain", { blockchain })
+        .getMany();
+
+      if (!investments || investments.length === 0) {
+        throw new NotFoundException(
+          `No investments found for account with id ${accountId} or blockchain ${blockchain}`
+        );
+      }
+
+      return investments;
+    } catch (error) {
+      throw new NotFoundException(
+        `No investments found for account with id ${accountId}`
+      );
+    }
+  }
+
   async getInvestByPairId(pairId: number): Promise<Investment[]> {
     const investments = await this.gatewayRepository
       .createQueryBuilder("investment")
@@ -335,36 +369,60 @@ export class CoinepyService {
     };
   }
 
+  isValidTokenAddress(address) {
+    // Define a regular expression pattern for a valid token address
+    const tokenAddressPattern = /^0x[0-9a-fA-F]{40}$/;
+
+    // Check if the provided address matches the pattern
+    return tokenAddressPattern.test(address);
+  }
+
   async invest(request: any) {
-    // const existingPair = await this.gatewayRepository.findOne({
-    //   where: { id: request.pair },
-    // });
-
-    // if (!existingPair) {
-    //   throw new Error("Pair does not exists");
-    // }
-
     const queryRunner = this.getQueryRunner();
-    const investmentRepository = queryRunner.manager.getRepository(Investment);
-
-    const existingInvetsement = await investmentRepository.findOne({
-      where: { account: request.account_id },
-    });
-
-    if (existingInvetsement) {
-      throw new Error("Investement already exists");
-    }
 
     try {
+      if (request.investement.blockchain !== "BSC") {
+        console.log("Blockchain not supported yet");
+        return { code: 500, msg: "Blockchain not supported yet" };
+      }
+
+      if (!this.isValidTokenAddress(request.investement.tokenAddress))
+        return { code: 500, msg: "Token address is not valid." };
+
+      const investmentRepository =
+        queryRunner.manager.getRepository(Investment);
+
+      const existingInvetsement = await investmentRepository.findOne({
+        where: {
+          tokenAddress: request.investement.tokenAddress,
+          blockchain: request.investement.blockchain,
+        },
+      });
+
+      if (existingInvetsement) {
+        console.log("Investement already exists");
+        return { code: 500, msg: "Investement already exists" };
+      }
+
+      // Get the almce pf the account
+      let accountBalanaceOf = await this.gatewayService.getAccountBalance(
+        request.investement.account_id,
+        request.investement.tokenAddress,
+        request.investement.blockchain
+      );
+
+      if (accountBalanaceOf == 0)
+        return { code: 500, msg: "This account balance is 0" };
+
       await queryRunner.startTransaction();
-      const { account_id, tokenAddress } = request;
 
       const prepareObject: any = {
-        investedAmount: 0,
+        investedAmount: accountBalanaceOf,
         // purchaseTokenPrice,
         // cutLost,
-        tokenAddress,
-        accountId: account_id,
+        tokenAddress: request.investement.tokenAddress,
+        account: request.investement.account_id,
+        blockchain: request.investement.blockchain,
       };
 
       // Assuming Pair is the correct entity for your case
@@ -375,6 +433,9 @@ export class CoinepyService {
       await queryRunner.commitTransaction();
 
       return newInvestment; // Returning the result of the save operation
+    } catch (err) {
+      console.log("Error : ", err);
+      return { ccode: 500, msg: "An Error occured!" };
     } finally {
       // Ensure that the queryRunner is always released
       await queryRunner.release();
