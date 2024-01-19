@@ -1,0 +1,23 @@
+FROM node:16
+
+ARG enable_debug=false
+
+ENV MS_NAME=coin-tracker
+ENV ENABLE_DEBUG=$enable_debug
+ENV DEBIAN_FRONTEND=noninteractive
+
+WORKDIR /opt/${MS_NAME}
+ADD . .
+
+RUN apt update
+RUN apt install -y procps
+
+RUN npm install --legacy-peer-deps
+RUN npm run build ${MS_NAME}
+# RUN rm .npmrc
+
+RUN chmod 777 run_app.sh
+
+EXPOSE 3000
+
+CMD /bin/bash -c "./run_app.sh"
