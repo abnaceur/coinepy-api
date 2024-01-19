@@ -1,11 +1,26 @@
 /******/ (() => { // webpackBootstrap
 /******/ 	"use strict";
-/******/ 	var __webpack_modules__ = ({
+/******/ 	var __webpack_modules__ = ([
+/* 0 */,
+/* 1 */
+/***/ ((module) => {
 
-/***/ "./apps/gateway/src/coinepy.service.ts":
-/*!*********************************************!*\
-  !*** ./apps/gateway/src/coinepy.service.ts ***!
-  \*********************************************/
+module.exports = require("@nestjs/common");
+
+/***/ }),
+/* 2 */
+/***/ ((module) => {
+
+module.exports = require("@nestjs/config");
+
+/***/ }),
+/* 3 */
+/***/ ((module) => {
+
+module.exports = require("@nestjs/core");
+
+/***/ }),
+/* 4 */
 /***/ (function(__unused_webpack_module, exports, __webpack_require__) {
 
 
@@ -15,355 +30,66 @@ var __decorate = (this && this.__decorate) || function (decorators, target, key,
     else for (var i = decorators.length - 1; i >= 0; i--) if (d = decorators[i]) r = (c < 3 ? d(r) : c > 3 ? d(target, key, r) : d(target, key)) || r;
     return c > 3 && r && Object.defineProperty(target, key, r), r;
 };
-var __metadata = (this && this.__metadata) || function (k, v) {
-    if (typeof Reflect === "object" && typeof Reflect.metadata === "function") return Reflect.metadata(k, v);
-};
-var __param = (this && this.__param) || function (paramIndex, decorator) {
-    return function (target, key) { decorator(target, key, paramIndex); }
-};
-var CoinepyService_1;
-var _a, _b, _c, _d, _e;
 Object.defineProperty(exports, "__esModule", ({ value: true }));
-exports.CoinepyService = void 0;
-const common_1 = __webpack_require__(/*! @nestjs/common */ "@nestjs/common");
-const typeorm_1 = __webpack_require__(/*! @nestjs/typeorm */ "@nestjs/typeorm");
-const gateway_repository_1 = __webpack_require__(/*! ./gateway.repository */ "./apps/gateway/src/gateway.repository.ts");
-const entities_1 = __webpack_require__(/*! @app/common/entities */ "./libs/common/src/entities/index.ts");
-const typeorm_2 = __webpack_require__(/*! typeorm */ "typeorm");
-const gateway_service_1 = __webpack_require__(/*! ./gateway.service */ "./apps/gateway/src/gateway.service.ts");
-const mailing_service_1 = __webpack_require__(/*! ./mailing/mailing.service */ "./apps/gateway/src/mailing/mailing.service.ts");
-let CoinepyService = CoinepyService_1 = class CoinepyService {
-    constructor(datasource, gatewayRepository, mailingService, gatewayService, investementRepository) {
-        this.datasource = datasource;
-        this.gatewayRepository = gatewayRepository;
-        this.mailingService = mailingService;
-        this.gatewayService = gatewayService;
-        this.investementRepository = investementRepository;
-        this.logger = new common_1.Logger(CoinepyService_1.name);
-    }
-    getQueryRunner() {
-        return this.datasource.createQueryRunner();
-    }
-    async getAllByTime(hour, page = 1, pageSize = 10) {
-        const fiveHoursAgo = new Date();
-        fiveHoursAgo.setHours(fiveHoursAgo.getHours() - hour);
-        const [pairs, total] = await this.gatewayRepository
-            .createQueryBuilder("pair")
-            .leftJoinAndSelect("pair.reserves", "reserve")
-            .leftJoinAndSelect("reserve.prices", "price", "price.date >= :fiveHoursAgo", { fiveHoursAgo })
-            .leftJoinAndSelect("reserve.tokens", "token")
-            .where("price.id IS NOT NULL")
-            .andWhere("reserve.id IS NOT NULL")
-            .andWhere("token.id IS NOT NULL")
-            .skip((page - 1) * pageSize)
-            .take(pageSize)
-            .getManyAndCount();
-        if (page === 0) {
-            page = 1;
-            pageSize = total;
-        }
-        const totalPages = Math.ceil(total / pageSize);
-        return {
-            pairs,
-            totalPages,
-            totalPairs: total,
-            currentPage: page,
-        };
-    }
-    calculateGrowthPercentage(prices) {
-        if (prices.length < 2) {
-            return 0;
-        }
-        const initialPrice = parseFloat(prices[0].value);
-        const finalPrice = parseFloat(prices[prices.length - 1].value);
-        const percentageChange = ((finalPrice - initialPrice) / initialPrice) * 100;
-        const formattedPercentageChange = percentageChange.toFixed(4);
-        return parseFloat(formattedPercentageChange);
-    }
-    async getAllByTimeAndToken(hour, token) {
-        const fiveHoursAgo = new Date();
-        fiveHoursAgo.setHours(fiveHoursAgo.getHours() - hour);
-        const pairs = await this.gatewayRepository
-            .createQueryBuilder("pair")
-            .leftJoinAndSelect("pair.reserves", "reserve")
-            .leftJoinAndSelect("reserve.prices", "price", "price.date >= :fiveHoursAgo", { fiveHoursAgo })
-            .leftJoinAndSelect("reserve.tokens", "token", "token.tokenName = :token", { token })
-            .where("price.id IS NOT NULL")
-            .andWhere("reserve.id IS NOT NULL")
-            .andWhere("token.id IS NOT NULL")
-            .getMany();
-        let parsList = [];
-        pairs.forEach((pair) => {
-            if (pair.reserves[0])
-                if (pair.reserves[0].tokens.length > 0) {
-                    const growthPercentage = this.calculateGrowthPercentage(pair.reserves[0].prices);
-                    pair.reserves[0].growthPercentage = growthPercentage;
-                    parsList.push(pair);
-                }
-        });
-        if (parsList.length > 0)
-            return parsList;
-        return {
-            code: 200,
-            data: null,
-            msg: `Token ${token} not found.`,
-        };
-    }
-    async getAll(page = 1, pageSize = 10) {
-        const [pairs, total] = await this.gatewayRepository
-            .createQueryBuilder("pair")
-            .leftJoinAndSelect("pair.reserves", "reserve")
-            .leftJoinAndSelect("reserve.prices", "price")
-            .leftJoinAndSelect("reserve.tokens", "token")
-            .where("price.id IS NOT NULL")
-            .andWhere("reserve.id IS NOT NULL")
-            .andWhere("token.id IS NOT NULL")
-            .skip((page - 1) * pageSize)
-            .take(pageSize)
-            .getManyAndCount();
-        const totalPages = Math.ceil(total / pageSize);
-        return {
-            pairs,
-            totalPages,
-            totalPairs: total,
-            currentPage: page,
-        };
-    }
-    async runWithDelay(pairsList, delay, chunkSize, callback) {
-        let index = 0;
-        const intervalId = setInterval(async () => {
-            const chunk = pairsList.slice(index, index + chunkSize);
-            index += chunkSize;
-            if (chunk.length === 0) {
-                clearInterval(intervalId);
-            }
-            else {
-                await callback(chunk);
-            }
-        }, delay);
-    }
-    async calculatePrice() {
-        try {
-            let pairsList = await this.gatewayRepository
-                .createQueryBuilder("pair")
-                .leftJoinAndSelect("pair.reserves", "reserve")
-                .leftJoinAndSelect("reserve.prices", "price")
-                .leftJoinAndSelect("reserve.tokens", "token")
-                .where("price.id IS NOT NULL")
-                .andWhere("reserve.id IS NOT NULL")
-                .andWhere("token.id IS NOT NULL")
-                .getMany();
-            const delay = 1000;
-            const chunkSize = 20;
-            await this.runWithDelay(pairsList, delay, chunkSize, async (chunk) => {
-                console.log("chunk 222:", chunk.length);
-                const promises = chunk.map(async (pairToken, i) => {
-                    let reserve0, reserve1 = null;
-                    let results = await this.gatewayService.getPairReserves(pairToken);
-                    if (results)
-                        if (pairToken.reserves[0])
-                            if (pairToken.reserves[0].tokens[1] &&
-                                pairToken.reserves[0].tokens[0]) {
-                                reserve0 = results.reserve0;
-                                reserve1 = results.reserve1;
-                                const token0Value = this.gatewayService.calculateWethBridgValues(reserve0, pairToken.reserves[0].tokens[0].decimal, reserve1, pairToken.reserves[0].tokens[1].decimal);
-                                await this.gatewayService.updateReserve(reserve0, reserve1, pairToken.id, pairToken.reserves[0].id);
-                                await this.gatewayService.savePrice(token0Value, pairToken.reserves[0].id);
-                            }
-                });
-                await Promise.all(promises);
-            });
-            return { code: 200, msg: "Price has been updated" };
-        }
-        catch (e) {
-            return { code: 500, msg: e };
-        }
-    }
-    async checkGrowthNotifictaion() {
-        var _a;
-        let tokensPOriceBytime = await this.getAllByTime(2, 0);
-        let growth = 0;
-        let growthTokens = "";
-        let isGrowth = false;
-        if (((_a = tokensPOriceBytime.pairs) === null || _a === void 0 ? void 0 : _a.length) > 0) {
-            tokensPOriceBytime.pairs.forEach(async (pair) => {
-                if (pair.reserves[0])
-                    if (pair.reserves[0].tokens[0] && pair.reserves[0].tokens[1])
-                        if (pair.reserves[0].tokens[0].tokenName &&
-                            pair.reserves[0].tokens[1].tokenName)
-                            if (pair.reserves.length > 0 && pair.reserves[0].prices) {
-                                growth = this.calculateGrowthPercentage(pair.reserves[0].prices);
-                                if (growth >= 3) {
-                                    isGrowth = true;
-                                    growthTokens =
-                                        growthTokens +
-                                            ` Growth for token ${pair.reserves[0].tokens[0].tokenName} /
-          ${pair.reserves[0].tokens[1].tokenName} in the last 5 hours is ${growth} % <br></br> <br></br>`;
-                                    this.logger.log(`Growth for token ${pair.reserves[0].tokens[0].tokenName} /
-            ${pair.reserves[0].tokens[1].tokenName} is ${growth} %`);
-                                }
-                            }
-                            else
-                                this.logger.log("Error while retreiving price", pair);
-            });
-            let msgEmail = {
-                to: "demo@example.invalid",
-                subject: "COINEPY BUMP DETECTED",
-                text: growthTokens,
-                from: "demo@example.invalid",
-                template: "./send-email",
-                context: {
-                    subject: "COINEPY BUMP DETECTED",
-                    title: "COINEPY | YOU WAY TO GROWTH",
-                    text: growthTokens,
-                },
-            };
-            this.logger.log("Sending email started...");
-            if (isGrowth)
-                this.mailingService.sendEmail(msgEmail);
-            this.logger.log("Sending email ended...");
-        }
-    }
-    async getInvest() {
-        const investments = await this.gatewayRepository
-            .createQueryBuilder("investment")
-            .leftJoinAndSelect("investment.pair", "pair")
-            .leftJoinAndSelect("pair.reserves", "reserve")
-            .leftJoinAndSelect("reserve.prices", "price")
-            .leftJoinAndSelect("reserve.tokens", "token")
-            .getMany();
-        return investments;
-    }
-    async getInvestByAccountID(accountId, blockchain) {
-        try {
-            const investments = await this.investementRepository
-                .createQueryBuilder("investment")
-                .where("investment.account = :accountId", { accountId })
-                .where("investment.blockchain = :blockchain", { blockchain })
-                .getMany();
-            if (!investments || investments.length === 0) {
-                throw new common_1.NotFoundException(`No investments found for account with id ${accountId} or blockchain ${blockchain}`);
-            }
-            return investments;
-        }
-        catch (error) {
-            throw new common_1.NotFoundException(`No investments found for account with id ${accountId}`);
-        }
-    }
-    async getInvestByPairId(pairId) {
-        const investments = await this.gatewayRepository
-            .createQueryBuilder("investment")
-            .leftJoinAndSelect("investment.pair", "pair")
-            .leftJoinAndSelect("pair.reserves", "reserve")
-            .leftJoinAndSelect("reserve.prices", "price")
-            .leftJoinAndSelect("reserve.tokens", "token", "tokens IS NOT NULL")
-            .where("pair.id = :pairId", { pairId })
-            .getMany();
-        if (!investments || investments.length === 0) {
-            throw new common_1.NotFoundException(`No investments found for pair with id ${pairId}`);
-        }
-        return investments;
-    }
-    async searchTokens(searchKey, page, pageSize) {
-        const [pairs, total] = await this.gatewayRepository
-            .createQueryBuilder("pair")
-            .leftJoinAndSelect("pair.reserves", "reserve")
-            .leftJoinAndSelect("reserve.prices", "price")
-            .leftJoinAndSelect("reserve.tokens", "token")
-            .where("price.id IS NOT NULL")
-            .andWhere("reserve.id IS NOT NULL")
-            .andWhere("token.id IS NOT NULL")
-            .andWhere("token.tokenAddress IS NOT NULL")
-            .andWhere("token.tokenName LIKE :searchKey OR token.tokenSymbol LIKE :searchKey OR token.tokenAddress LIKE :searchKey", { searchKey: `%${searchKey}%` })
-            .skip((page - 1) * pageSize)
-            .take(pageSize)
-            .getManyAndCount();
-        const totalPages = Math.ceil(total / pageSize);
-        return {
-            pairs,
-            totalPages,
-            totalPairs: total,
-            currentPage: page,
-        };
-    }
-    isValidTokenAddress(address) {
-        const tokenAddressPattern = /^0x[0-9a-fA-F]{40}$/;
-        return tokenAddressPattern.test(address);
-    }
-    async invest(request) {
-        const queryRunner = this.getQueryRunner();
-        try {
-            if (request.investement.blockchain !== "BSC") {
-                console.log("Blockchain not supported yet");
-                return { code: 500, msg: "Blockchain not supported yet" };
-            }
-            if (!this.isValidTokenAddress(request.investement.tokenAddress))
-                return { code: 500, msg: "Token address is not valid." };
-            const investmentRepository = queryRunner.manager.getRepository(entities_1.Investment);
-            const existingInvetsement = await investmentRepository.findOne({
-                where: {
-                    tokenAddress: request.investement.tokenAddress,
-                    blockchain: request.investement.blockchain,
-                },
-            });
-            if (existingInvetsement) {
-                console.log("Investement already exists");
-                return { code: 500, msg: "Investement already exists" };
-            }
-            let accountBalanaceOf = await this.gatewayService.getAccountBalance(request.investement.account_id, request.investement.tokenAddress, request.investement.blockchain);
-            if (accountBalanaceOf == 0)
-                return { code: 500, msg: "This account balance is 0" };
-            await queryRunner.startTransaction();
-            const prepareObject = {
-                investedAmount: accountBalanaceOf,
-                tokenAddress: request.investement.tokenAddress,
-                account: request.investement.account_id,
-                blockchain: request.investement.blockchain,
-            };
-            const newInvestment = await investmentRepository.save(prepareObject);
-            await queryRunner.commitTransaction();
-            return newInvestment;
-        }
-        catch (err) {
-            console.log("Error : ", err);
-            return { ccode: 500, msg: "An Error occured!" };
-        }
-        finally {
-            await queryRunner.release();
-        }
-    }
+exports.GatewayModule = void 0;
+const common_1 = __webpack_require__(1);
+const gateway_controller_1 = __webpack_require__(5);
+const gateway_service_1 = __webpack_require__(6);
+const config_1 = __webpack_require__(2);
+const common_2 = __webpack_require__(9);
+const services_1 = __webpack_require__(25);
+const typeorm_1 = __webpack_require__(7);
+const entities_1 = __webpack_require__(16);
+const gateway_repository_1 = __webpack_require__(8);
+const coinepy_service_1 = __webpack_require__(26);
+const schedule_1 = __webpack_require__(29);
+const mailing_module_1 = __webpack_require__(30);
+const mailing_service_1 = __webpack_require__(27);
+let GatewayModule = class GatewayModule {
 };
-CoinepyService = CoinepyService_1 = __decorate([
-    (0, common_1.Injectable)(),
-    __param(1, (0, typeorm_1.InjectRepository)(entities_1.Pair)),
-    __param(4, (0, typeorm_1.InjectRepository)(entities_1.Investment)),
-    __metadata("design:paramtypes", [typeof (_a = typeof typeorm_2.DataSource !== "undefined" && typeorm_2.DataSource) === "function" ? _a : Object, typeof (_b = typeof gateway_repository_1.GatewayRepository !== "undefined" && gateway_repository_1.GatewayRepository) === "function" ? _b : Object, typeof (_c = typeof mailing_service_1.MailingService !== "undefined" && mailing_service_1.MailingService) === "function" ? _c : Object, typeof (_d = typeof gateway_service_1.GatewayService !== "undefined" && gateway_service_1.GatewayService) === "function" ? _d : Object, typeof (_e = typeof typeorm_2.Repository !== "undefined" && typeorm_2.Repository) === "function" ? _e : Object])
-], CoinepyService);
-exports.CoinepyService = CoinepyService;
+GatewayModule = __decorate([
+    (0, common_1.Module)({
+        imports: [
+            schedule_1.ScheduleModule.forRoot(),
+            typeorm_1.TypeOrmModule.forFeature([entities_1.Pair, gateway_repository_1.GatewayRepository]),
+            config_1.ConfigModule.forRoot({
+                isGlobal: true,
+                envFilePath: "./apps/gateway/.env",
+            }),
+            common_2.RmqModule.register({
+                name: services_1.MAILING_SERVICE,
+            }),
+            typeorm_1.TypeOrmModule.forRoot({
+                type: "mysql",
+                host: "localhost",
+                port: 3306,
+                username: "abn",
+                password: "REPLACE_LOCALLY",
+                database: "coinepy",
+                entities: [entities_1.WatchList, entities_1.Pair, entities_1.Price, entities_1.Reserve, entities_1.Token, entities_1.Investment, entities_1.Account],
+                synchronize: true,
+            }),
+            typeorm_1.TypeOrmModule.forFeature([entities_1.Pair, entities_1.Price, entities_1.Reserve, entities_1.Token, entities_1.Account, entities_1.Investment]),
+            mailing_module_1.MailingModule,
+        ],
+        controllers: [gateway_controller_1.GatewayController],
+        providers: [
+            gateway_service_1.GatewayService,
+            mailing_service_1.MailingService,
+            coinepy_service_1.CoinepyService,
+            { provide: "bscEndpoint", useValue: "https://bsc-dataseed.binance.org/" },
+            {
+                provide: "ethEndpoint",
+                useValue: "https://mainnet.infura.io/v3/REPLACE_WITH_LOCAL_ID",
+            },
+        ],
+    })
+], GatewayModule);
+exports.GatewayModule = GatewayModule;
 
 
 /***/ }),
-
-/***/ "./apps/gateway/src/constants/services.ts":
-/*!************************************************!*\
-  !*** ./apps/gateway/src/constants/services.ts ***!
-  \************************************************/
-/***/ ((__unused_webpack_module, exports) => {
-
-
-Object.defineProperty(exports, "__esModule", ({ value: true }));
-exports.coinERC20Contract = exports.contractABI = exports.MAILING_SERVICE = void 0;
-exports.MAILING_SERVICE = 'MAILING';
-exports.contractABI = '[{"inputs":[],"payable":false,"stateMutability":"nonpayable","type":"constructor"},{"anonymous":false,"inputs":[{"indexed":true,"internalType":"address","name":"owner","type":"address"},{"indexed":true,"internalType":"address","name":"spender","type":"address"},{"indexed":false,"internalType":"uint256","name":"value","type":"uint256"}],"name":"Approval","type":"event"},{"anonymous":false,"inputs":[{"indexed":true,"internalType":"address","name":"sender","type":"address"},{"indexed":false,"internalType":"uint256","name":"amount0","type":"uint256"},{"indexed":false,"internalType":"uint256","name":"amount1","type":"uint256"},{"indexed":true,"internalType":"address","name":"to","type":"address"}],"name":"Burn","type":"event"},{"anonymous":false,"inputs":[{"indexed":true,"internalType":"address","name":"sender","type":"address"},{"indexed":false,"internalType":"uint256","name":"amount0","type":"uint256"},{"indexed":false,"internalType":"uint256","name":"amount1","type":"uint256"}],"name":"Mint","type":"event"},{"anonymous":false,"inputs":[{"indexed":true,"internalType":"address","name":"sender","type":"address"},{"indexed":false,"internalType":"uint256","name":"amount0In","type":"uint256"},{"indexed":false,"internalType":"uint256","name":"amount1In","type":"uint256"},{"indexed":false,"internalType":"uint256","name":"amount0Out","type":"uint256"},{"indexed":false,"internalType":"uint256","name":"amount1Out","type":"uint256"},{"indexed":true,"internalType":"address","name":"to","type":"address"}],"name":"Swap","type":"event"},{"anonymous":false,"inputs":[{"indexed":false,"internalType":"uint112","name":"reserve0","type":"uint112"},{"indexed":false,"internalType":"uint112","name":"reserve1","type":"uint112"}],"name":"Sync","type":"event"},{"anonymous":false,"inputs":[{"indexed":true,"internalType":"address","name":"from","type":"address"},{"indexed":true,"internalType":"address","name":"to","type":"address"},{"indexed":false,"internalType":"uint256","name":"value","type":"uint256"}],"name":"Transfer","type":"event"},{"constant":true,"inputs":[],"name":"DOMAIN_SEPARATOR","outputs":[{"internalType":"bytes32","name":"","type":"bytes32"}],"payable":false,"stateMutability":"view","type":"function"},{"constant":true,"inputs":[],"name":"MINIMUM_LIQUIDITY","outputs":[{"internalType":"uint256","name":"","type":"uint256"}],"payable":false,"stateMutability":"view","type":"function"},{"constant":true,"inputs":[],"name":"PERMIT_TYPEHASH","outputs":[{"internalType":"bytes32","name":"","type":"bytes32"}],"payable":false,"stateMutability":"view","type":"function"},{"constant":true,"inputs":[{"internalType":"address","name":"","type":"address"},{"internalType":"address","name":"","type":"address"}],"name":"allowance","outputs":[{"internalType":"uint256","name":"","type":"uint256"}],"payable":false,"stateMutability":"view","type":"function"},{"constant":false,"inputs":[{"internalType":"address","name":"spender","type":"address"},{"internalType":"uint256","name":"value","type":"uint256"}],"name":"approve","outputs":[{"internalType":"bool","name":"","type":"bool"}],"payable":false,"stateMutability":"nonpayable","type":"function"},{"constant":true,"inputs":[{"internalType":"address","name":"","type":"address"}],"name":"balanceOf","outputs":[{"internalType":"uint256","name":"","type":"uint256"}],"payable":false,"stateMutability":"view","type":"function"},{"constant":false,"inputs":[{"internalType":"address","name":"to","type":"address"}],"name":"burn","outputs":[{"internalType":"uint256","name":"amount0","type":"uint256"},{"internalType":"uint256","name":"amount1","type":"uint256"}],"payable":false,"stateMutability":"nonpayable","type":"function"},{"constant":true,"inputs":[],"name":"decimals","outputs":[{"internalType":"uint8","name":"","type":"uint8"}],"payable":false,"stateMutability":"view","type":"function"},{"constant":true,"inputs":[],"name":"factory","outputs":[{"internalType":"address","name":"","type":"address"}],"payable":false,"stateMutability":"view","type":"function"},{"constant":true,"inputs":[],"name":"getReserves","outputs":[{"internalType":"uint112","name":"_reserve0","type":"uint112"},{"internalType":"uint112","name":"_reserve1","type":"uint112"},{"internalType":"uint32","name":"_blockTimestampLast","type":"uint32"}],"payable":false,"stateMutability":"view","type":"function"},{"constant":false,"inputs":[{"internalType":"address","name":"_token0","type":"address"},{"internalType":"address","name":"_token1","type":"address"}],"name":"initialize","outputs":[],"payable":false,"stateMutability":"nonpayable","type":"function"},{"constant":true,"inputs":[],"name":"kLast","outputs":[{"internalType":"uint256","name":"","type":"uint256"}],"payable":false,"stateMutability":"view","type":"function"},{"constant":false,"inputs":[{"internalType":"address","name":"to","type":"address"}],"name":"mint","outputs":[{"internalType":"uint256","name":"liquidity","type":"uint256"}],"payable":false,"stateMutability":"nonpayable","type":"function"},{"constant":true,"inputs":[],"name":"name","outputs":[{"internalType":"string","name":"","type":"string"}],"payable":false,"stateMutability":"view","type":"function"},{"constant":true,"inputs":[{"internalType":"address","name":"","type":"address"}],"name":"nonces","outputs":[{"internalType":"uint256","name":"","type":"uint256"}],"payable":false,"stateMutability":"view","type":"function"},{"constant":false,"inputs":[{"internalType":"address","name":"owner","type":"address"},{"internalType":"address","name":"spender","type":"address"},{"internalType":"uint256","name":"value","type":"uint256"},{"internalType":"uint256","name":"deadline","type":"uint256"},{"internalType":"uint8","name":"v","type":"uint8"},{"internalType":"bytes32","name":"r","type":"bytes32"},{"internalType":"bytes32","name":"s","type":"bytes32"}],"name":"permit","outputs":[],"payable":false,"stateMutability":"nonpayable","type":"function"},{"constant":true,"inputs":[],"name":"price0CumulativeLast","outputs":[{"internalType":"uint256","name":"","type":"uint256"}],"payable":false,"stateMutability":"view","type":"function"},{"constant":true,"inputs":[],"name":"price1CumulativeLast","outputs":[{"internalType":"uint256","name":"","type":"uint256"}],"payable":false,"stateMutability":"view","type":"function"},{"constant":false,"inputs":[{"internalType":"address","name":"to","type":"address"}],"name":"skim","outputs":[],"payable":false,"stateMutability":"nonpayable","type":"function"},{"constant":false,"inputs":[{"internalType":"uint256","name":"amount0Out","type":"uint256"},{"internalType":"uint256","name":"amount1Out","type":"uint256"},{"internalType":"address","name":"to","type":"address"},{"internalType":"bytes","name":"data","type":"bytes"}],"name":"swap","outputs":[],"payable":false,"stateMutability":"nonpayable","type":"function"},{"constant":true,"inputs":[],"name":"symbol","outputs":[{"internalType":"string","name":"","type":"string"}],"payable":false,"stateMutability":"view","type":"function"},{"constant":false,"inputs":[],"name":"sync","outputs":[],"payable":false,"stateMutability":"nonpayable","type":"function"},{"constant":true,"inputs":[],"name":"token0","outputs":[{"internalType":"address","name":"","type":"address"}],"payable":false,"stateMutability":"view","type":"function"},{"constant":true,"inputs":[],"name":"token1","outputs":[{"internalType":"address","name":"","type":"address"}],"payable":false,"stateMutability":"view","type":"function"},{"constant":true,"inputs":[],"name":"totalSupply","outputs":[{"internalType":"uint256","name":"","type":"uint256"}],"payable":false,"stateMutability":"view","type":"function"},{"constant":false,"inputs":[{"internalType":"address","name":"to","type":"address"},{"internalType":"uint256","name":"value","type":"uint256"}],"name":"transfer","outputs":[{"internalType":"bool","name":"","type":"bool"}],"payable":false,"stateMutability":"nonpayable","type":"function"},{"constant":false,"inputs":[{"internalType":"address","name":"from","type":"address"},{"internalType":"address","name":"to","type":"address"},{"internalType":"uint256","name":"value","type":"uint256"}],"name":"transferFrom","outputs":[{"internalType":"bool","name":"","type":"bool"}],"payable":false,"stateMutability":"nonpayable","type":"function"}]';
-exports.coinERC20Contract = '[{\"constant\":true,\"inputs\":[],\"name\":\"name\",\"outputs\":[{\"name\":\"\",\"type\":\"string\"}],\"payable\":false,\"stateMutability\":\"view\",\"type\":\"function\"},{\"constant\":false,\"inputs\":[{\"name\":\"guy\",\"type\":\"address\"},{\"name\":\"wad\",\"type\":\"uint256\"}],\"name\":\"approve\",\"outputs\":[{\"name\":\"\",\"type\":\"bool\"}],\"payable\":false,\"stateMutability\":\"nonpayable\",\"type\":\"function\"},{\"constant\":true,\"inputs\":[],\"name\":\"totalSupply\",\"outputs\":[{\"name\":\"\",\"type\":\"uint256\"}],\"payable\":false,\"stateMutability\":\"view\",\"type\":\"function\"},{\"constant\":false,\"inputs\":[{\"name\":\"src\",\"type\":\"address\"},{\"name\":\"dst\",\"type\":\"address\"},{\"name\":\"wad\",\"type\":\"uint256\"}],\"name\":\"transferFrom\",\"outputs\":[{\"name\":\"\",\"type\":\"bool\"}],\"payable\":false,\"stateMutability\":\"nonpayable\",\"type\":\"function\"},{\"constant\":false,\"inputs\":[{\"name\":\"wad\",\"type\":\"uint256\"}],\"name\":\"withdraw\",\"outputs\":[],\"payable\":false,\"stateMutability\":\"nonpayable\",\"type\":\"function\"},{\"constant\":true,\"inputs\":[],\"name\":\"decimals\",\"outputs\":[{\"name\":\"\",\"type\":\"uint8\"}],\"payable\":false,\"stateMutability\":\"view\",\"type\":\"function\"},{\"constant\":true,\"inputs\":[{\"name\":\"\",\"type\":\"address\"}],\"name\":\"balanceOf\",\"outputs\":[{\"name\":\"\",\"type\":\"uint256\"}],\"payable\":false,\"stateMutability\":\"view\",\"type\":\"function\"},{\"constant\":true,\"inputs\":[],\"name\":\"symbol\",\"outputs\":[{\"name\":\"\",\"type\":\"string\"}],\"payable\":false,\"stateMutability\":\"view\",\"type\":\"function\"},{\"constant\":false,\"inputs\":[{\"name\":\"dst\",\"type\":\"address\"},{\"name\":\"wad\",\"type\":\"uint256\"}],\"name\":\"transfer\",\"outputs\":[{\"name\":\"\",\"type\":\"bool\"}],\"payable\":false,\"stateMutability\":\"nonpayable\",\"type\":\"function\"},{\"constant\":false,\"inputs\":[],\"name\":\"deposit\",\"outputs\":[],\"payable\":true,\"stateMutability\":\"payable\",\"type\":\"function\"},{\"constant\":true,\"inputs\":[{\"name\":\"\",\"type\":\"address\"},{\"name\":\"\",\"type\":\"address\"}],\"name\":\"allowance\",\"outputs\":[{\"name\":\"\",\"type\":\"uint256\"}],\"payable\":false,\"stateMutability\":\"view\",\"type\":\"function\"},{\"payable\":true,\"stateMutability\":\"payable\",\"type\":\"fallback\"},{\"anonymous\":false,\"inputs\":[{\"indexed\":true,\"name\":\"src\",\"type\":\"address\"},{\"indexed\":true,\"name\":\"guy\",\"type\":\"address\"},{\"indexed\":false,\"name\":\"wad\",\"type\":\"uint256\"}],\"name\":\"Approval\",\"type\":\"event\"},{\"anonymous\":false,\"inputs\":[{\"indexed\":true,\"name\":\"src\",\"type\":\"address\"},{\"indexed\":true,\"name\":\"dst\",\"type\":\"address\"},{\"indexed\":false,\"name\":\"wad\",\"type\":\"uint256\"}],\"name\":\"Transfer\",\"type\":\"event\"},{\"anonymous\":false,\"inputs\":[{\"indexed\":true,\"name\":\"dst\",\"type\":\"address\"},{\"indexed\":false,\"name\":\"wad\",\"type\":\"uint256\"}],\"name\":\"Deposit\",\"type\":\"event\"},{\"anonymous\":false,\"inputs\":[{\"indexed\":true,\"name\":\"src\",\"type\":\"address\"},{\"indexed\":false,\"name\":\"wad\",\"type\":\"uint256\"}],\"name\":\"Withdrawal\",\"type\":\"event\"}]';
-
-
-/***/ }),
-
-/***/ "./apps/gateway/src/gateway.controller.ts":
-/*!************************************************!*\
-  !*** ./apps/gateway/src/gateway.controller.ts ***!
-  \************************************************/
+/* 5 */
 /***/ (function(__unused_webpack_module, exports, __webpack_require__) {
 
 
@@ -382,9 +108,9 @@ var __param = (this && this.__param) || function (paramIndex, decorator) {
 var _a, _b;
 Object.defineProperty(exports, "__esModule", ({ value: true }));
 exports.GatewayController = void 0;
-const common_1 = __webpack_require__(/*! @nestjs/common */ "@nestjs/common");
-const gateway_service_1 = __webpack_require__(/*! ./gateway.service */ "./apps/gateway/src/gateway.service.ts");
-const coinepy_service_1 = __webpack_require__(/*! ./coinepy.service */ "./apps/gateway/src/coinepy.service.ts");
+const common_1 = __webpack_require__(1);
+const gateway_service_1 = __webpack_require__(6);
+const coinepy_service_1 = __webpack_require__(26);
 let GatewayController = class GatewayController {
     constructor(gatewayService, coinepyService) {
         this.gatewayService = gatewayService;
@@ -553,101 +279,7 @@ exports.GatewayController = GatewayController;
 
 
 /***/ }),
-
-/***/ "./apps/gateway/src/gateway.module.ts":
-/*!********************************************!*\
-  !*** ./apps/gateway/src/gateway.module.ts ***!
-  \********************************************/
-/***/ (function(__unused_webpack_module, exports, __webpack_require__) {
-
-
-var __decorate = (this && this.__decorate) || function (decorators, target, key, desc) {
-    var c = arguments.length, r = c < 3 ? target : desc === null ? desc = Object.getOwnPropertyDescriptor(target, key) : desc, d;
-    if (typeof Reflect === "object" && typeof Reflect.decorate === "function") r = Reflect.decorate(decorators, target, key, desc);
-    else for (var i = decorators.length - 1; i >= 0; i--) if (d = decorators[i]) r = (c < 3 ? d(r) : c > 3 ? d(target, key, r) : d(target, key)) || r;
-    return c > 3 && r && Object.defineProperty(target, key, r), r;
-};
-Object.defineProperty(exports, "__esModule", ({ value: true }));
-exports.GatewayModule = void 0;
-const common_1 = __webpack_require__(/*! @nestjs/common */ "@nestjs/common");
-const gateway_controller_1 = __webpack_require__(/*! ./gateway.controller */ "./apps/gateway/src/gateway.controller.ts");
-const gateway_service_1 = __webpack_require__(/*! ./gateway.service */ "./apps/gateway/src/gateway.service.ts");
-const config_1 = __webpack_require__(/*! @nestjs/config */ "@nestjs/config");
-const common_2 = __webpack_require__(/*! @app/common */ "./libs/common/src/index.ts");
-const services_1 = __webpack_require__(/*! ./constants/services */ "./apps/gateway/src/constants/services.ts");
-const typeorm_1 = __webpack_require__(/*! @nestjs/typeorm */ "@nestjs/typeorm");
-const entities_1 = __webpack_require__(/*! @app/common/entities */ "./libs/common/src/entities/index.ts");
-const gateway_repository_1 = __webpack_require__(/*! ./gateway.repository */ "./apps/gateway/src/gateway.repository.ts");
-const coinepy_service_1 = __webpack_require__(/*! ./coinepy.service */ "./apps/gateway/src/coinepy.service.ts");
-const schedule_1 = __webpack_require__(/*! @nestjs/schedule */ "@nestjs/schedule");
-const mailing_module_1 = __webpack_require__(/*! ./mailing/mailing.module */ "./apps/gateway/src/mailing/mailing.module.ts");
-const mailing_service_1 = __webpack_require__(/*! ./mailing/mailing.service */ "./apps/gateway/src/mailing/mailing.service.ts");
-let GatewayModule = class GatewayModule {
-};
-GatewayModule = __decorate([
-    (0, common_1.Module)({
-        imports: [
-            schedule_1.ScheduleModule.forRoot(),
-            typeorm_1.TypeOrmModule.forFeature([entities_1.Pair, gateway_repository_1.GatewayRepository]),
-            config_1.ConfigModule.forRoot({
-                isGlobal: true,
-                envFilePath: "./apps/gateway/.env",
-            }),
-            common_2.RmqModule.register({
-                name: services_1.MAILING_SERVICE,
-            }),
-            typeorm_1.TypeOrmModule.forRoot({
-                type: "mysql",
-                host: "localhost",
-                port: 3306,
-                username: "root",
-                password: "root",
-                database: "coinepy",
-                entities: [entities_1.WatchList, entities_1.Pair, entities_1.Price, entities_1.Reserve, entities_1.Token, entities_1.Investment, entities_1.Account],
-                synchronize: true,
-            }),
-            typeorm_1.TypeOrmModule.forFeature([entities_1.Pair, entities_1.Price, entities_1.Reserve, entities_1.Token, entities_1.Account, entities_1.Investment]),
-            mailing_module_1.MailingModule,
-        ],
-        controllers: [gateway_controller_1.GatewayController],
-        providers: [
-            gateway_service_1.GatewayService,
-            mailing_service_1.MailingService,
-            coinepy_service_1.CoinepyService,
-            { provide: "bscEndpoint", useValue: "https://bsc-dataseed.binance.org/" },
-            {
-                provide: "ethEndpoint",
-                useValue: "https://mainnet.infura.io/v3/REPLACE_WITH_LOCAL_ID",
-            },
-        ],
-    })
-], GatewayModule);
-exports.GatewayModule = GatewayModule;
-
-
-/***/ }),
-
-/***/ "./apps/gateway/src/gateway.repository.ts":
-/*!************************************************!*\
-  !*** ./apps/gateway/src/gateway.repository.ts ***!
-  \************************************************/
-/***/ ((__unused_webpack_module, exports, __webpack_require__) => {
-
-
-Object.defineProperty(exports, "__esModule", ({ value: true }));
-exports.GatewayRepository = void 0;
-const common_1 = __webpack_require__(/*! @app/common */ "./libs/common/src/index.ts");
-class GatewayRepository extends common_1.BaseRepository {
-}
-exports.GatewayRepository = GatewayRepository;
-
-
-/***/ }),
-
-/***/ "./apps/gateway/src/gateway.service.ts":
-/*!*********************************************!*\
-  !*** ./apps/gateway/src/gateway.service.ts ***!
-  \*********************************************/
+/* 6 */
 /***/ (function(__unused_webpack_module, exports, __webpack_require__) {
 
 
@@ -667,13 +299,13 @@ var GatewayService_1;
 var _a, _b, _c, _d;
 Object.defineProperty(exports, "__esModule", ({ value: true }));
 exports.GatewayService = void 0;
-const common_1 = __webpack_require__(/*! @nestjs/common */ "@nestjs/common");
-const typeorm_1 = __webpack_require__(/*! @nestjs/typeorm */ "@nestjs/typeorm");
-const gateway_repository_1 = __webpack_require__(/*! ./gateway.repository */ "./apps/gateway/src/gateway.repository.ts");
-const entities_1 = __webpack_require__(/*! @app/common/entities */ "./libs/common/src/entities/index.ts");
-const typeorm_2 = __webpack_require__(/*! typeorm */ "typeorm");
-const web3_1 = __webpack_require__(/*! web3 */ "web3");
-const services_1 = __webpack_require__(/*! ./constants/services */ "./apps/gateway/src/constants/services.ts");
+const common_1 = __webpack_require__(1);
+const typeorm_1 = __webpack_require__(7);
+const gateway_repository_1 = __webpack_require__(8);
+const entities_1 = __webpack_require__(16);
+const typeorm_2 = __webpack_require__(15);
+const web3_1 = __webpack_require__(24);
+const services_1 = __webpack_require__(25);
 let GatewayService = GatewayService_1 = class GatewayService {
     constructor(datasource, gatewayRepository, bscEndpoint, ethEndpoint, reserveRepository, accountRepository) {
         this.datasource = datasource;
@@ -992,31 +624,51 @@ exports.GatewayService = GatewayService;
 
 
 /***/ }),
+/* 7 */
+/***/ ((module) => {
 
-/***/ "./apps/gateway/src/mailing/config/app.config.ts":
-/*!*******************************************************!*\
-  !*** ./apps/gateway/src/mailing/config/app.config.ts ***!
-  \*******************************************************/
+module.exports = require("@nestjs/typeorm");
+
+/***/ }),
+/* 8 */
 /***/ ((__unused_webpack_module, exports, __webpack_require__) => {
 
 
 Object.defineProperty(exports, "__esModule", ({ value: true }));
-const config_1 = __webpack_require__(/*! @nestjs/config */ "@nestjs/config");
-exports["default"] = (0, config_1.registerAs)('app', () => ({
-    nodeEnv: process.env.NODE_ENV,
-    name: process.env.APP_NAME,
-    workingDirectory: process.env.PWD || process.cwd(),
-    port: parseInt(process.env.APP_PORT || process.env.PORT, 10) || 3000,
-    apiPrefix: process.env.API_PREFIX || 'api',
-}));
+exports.GatewayRepository = void 0;
+const common_1 = __webpack_require__(9);
+class GatewayRepository extends common_1.BaseRepository {
+}
+exports.GatewayRepository = GatewayRepository;
 
 
 /***/ }),
+/* 9 */
+/***/ (function(__unused_webpack_module, exports, __webpack_require__) {
 
-/***/ "./apps/gateway/src/mailing/config/mail-config.service.ts":
-/*!****************************************************************!*\
-  !*** ./apps/gateway/src/mailing/config/mail-config.service.ts ***!
-  \****************************************************************/
+
+var __createBinding = (this && this.__createBinding) || (Object.create ? (function(o, m, k, k2) {
+    if (k2 === undefined) k2 = k;
+    var desc = Object.getOwnPropertyDescriptor(m, k);
+    if (!desc || ("get" in desc ? !m.__esModule : desc.writable || desc.configurable)) {
+      desc = { enumerable: true, get: function() { return m[k]; } };
+    }
+    Object.defineProperty(o, k2, desc);
+}) : (function(o, m, k, k2) {
+    if (k2 === undefined) k2 = k;
+    o[k2] = m[k];
+}));
+var __exportStar = (this && this.__exportStar) || function(m, exports) {
+    for (var p in m) if (p !== "default" && !Object.prototype.hasOwnProperty.call(exports, p)) __createBinding(exports, m, p);
+};
+Object.defineProperty(exports, "__esModule", ({ value: true }));
+__exportStar(__webpack_require__(10), exports);
+__exportStar(__webpack_require__(12), exports);
+__exportStar(__webpack_require__(13), exports);
+
+
+/***/ }),
+/* 10 */
 /***/ (function(__unused_webpack_module, exports, __webpack_require__) {
 
 
@@ -1031,77 +683,46 @@ var __metadata = (this && this.__metadata) || function (k, v) {
 };
 var _a;
 Object.defineProperty(exports, "__esModule", ({ value: true }));
-exports.MailConfigService = void 0;
-const path = __webpack_require__(/*! path */ "path");
-const common_1 = __webpack_require__(/*! @nestjs/common */ "@nestjs/common");
-const config_1 = __webpack_require__(/*! @nestjs/config */ "@nestjs/config");
-const handlebars_adapter_1 = __webpack_require__(/*! @nestjs-modules/mailer/dist/adapters/handlebars.adapter */ "@nestjs-modules/mailer/dist/adapters/handlebars.adapter");
-let MailConfigService = class MailConfigService {
+exports.RmqService = void 0;
+const common_1 = __webpack_require__(1);
+const config_1 = __webpack_require__(2);
+const microservices_1 = __webpack_require__(11);
+let RmqService = class RmqService {
     constructor(configService) {
         this.configService = configService;
     }
-    createMailerOptions() {
+    getOptions(queue, noAck = false) {
         return {
-            transport: {
-                host: "send.one.com",
-                port: 465,
-                auth: {
-                    user: "demo@example.invalid",
-                    pass: "REPLACE_LOCALLY",
-                },
-            },
-            template: {
-                dir: path.join(process.env.PWD, 'apps/mailing/src/mail-templates'),
-                adapter: new handlebars_adapter_1.HandlebarsAdapter(),
-                options: {
-                    partials: {
-                        dir: path.join(process.env.PWD, 'apps/mailing/src/mail-templates'),
-                        options: {
-                            strict: true,
-                        },
-                    },
-                },
+            transport: microservices_1.Transport.RMQ,
+            options: {
+                urls: [this.configService.get('RABBIT_MQ_URI')],
+                queue: this.configService.get(`RABBIT_MQ_MAILING_QUEUE`),
+                noAck,
+                persistent: true,
             },
         };
     }
+    ack(context) {
+        const channel = context.getChannelRef();
+        const originalMessage = context.getMessage();
+        channel.ack(originalMessage);
+    }
 };
-MailConfigService = __decorate([
+RmqService = __decorate([
     (0, common_1.Injectable)(),
     __metadata("design:paramtypes", [typeof (_a = typeof config_1.ConfigService !== "undefined" && config_1.ConfigService) === "function" ? _a : Object])
-], MailConfigService);
-exports.MailConfigService = MailConfigService;
+], RmqService);
+exports.RmqService = RmqService;
 
 
 /***/ }),
+/* 11 */
+/***/ ((module) => {
 
-/***/ "./apps/gateway/src/mailing/config/mail.config.ts":
-/*!********************************************************!*\
-  !*** ./apps/gateway/src/mailing/config/mail.config.ts ***!
-  \********************************************************/
-/***/ ((__unused_webpack_module, exports, __webpack_require__) => {
-
-
-Object.defineProperty(exports, "__esModule", ({ value: true }));
-const config_1 = __webpack_require__(/*! @nestjs/config */ "@nestjs/config");
-exports["default"] = (0, config_1.registerAs)('mail', () => ({
-    port: parseInt(process.env.MAIL_PORT, 10),
-    host: process.env.MAIL_HOST,
-    user: process.env.MAIL_USER,
-    password: process.env.MAIL_PASSWORD,
-    defaultEmail: process.env.MAIL_DEFAULT_EMAIL,
-    defaultName: process.env.MAIL_DEFAULT_NAME,
-    ignoreTLS: process.env.MAIL_IGNORE_TLS === 'true',
-    secure: process.env.MAIL_SECURE === 'true',
-    requireTLS: process.env.MAIL_REQUIRE_TLS === 'true',
-}));
-
+module.exports = require("@nestjs/microservices");
 
 /***/ }),
-
-/***/ "./apps/gateway/src/mailing/mailing.module.ts":
-/*!****************************************************!*\
-  !*** ./apps/gateway/src/mailing/mailing.module.ts ***!
-  \****************************************************/
+/* 12 */
 /***/ (function(__unused_webpack_module, exports, __webpack_require__) {
 
 
@@ -1111,105 +732,89 @@ var __decorate = (this && this.__decorate) || function (decorators, target, key,
     else for (var i = decorators.length - 1; i >= 0; i--) if (d = decorators[i]) r = (c < 3 ? d(r) : c > 3 ? d(target, key, r) : d(target, key)) || r;
     return c > 3 && r && Object.defineProperty(target, key, r), r;
 };
+var RmqModule_1;
 Object.defineProperty(exports, "__esModule", ({ value: true }));
-exports.MailingModule = void 0;
-const common_1 = __webpack_require__(/*! @nestjs/common */ "@nestjs/common");
-const mailing_service_1 = __webpack_require__(/*! ./mailing.service */ "./apps/gateway/src/mailing/mailing.service.ts");
-const config_1 = __webpack_require__(/*! @nestjs/config */ "@nestjs/config");
-const common_2 = __webpack_require__(/*! @app/common */ "./libs/common/src/index.ts");
-const app_config_1 = __webpack_require__(/*! ./config/app.config */ "./apps/gateway/src/mailing/config/app.config.ts");
-const mail_config_1 = __webpack_require__(/*! ./config/mail.config */ "./apps/gateway/src/mailing/config/mail.config.ts");
-const mailer_1 = __webpack_require__(/*! @nestjs-modules/mailer */ "@nestjs-modules/mailer");
-const mail_config_service_1 = __webpack_require__(/*! ./config/mail-config.service */ "./apps/gateway/src/mailing/config/mail-config.service.ts");
-let MailingModule = class MailingModule {
+exports.RmqModule = void 0;
+const common_1 = __webpack_require__(1);
+const config_1 = __webpack_require__(2);
+const microservices_1 = __webpack_require__(11);
+const rmq_service_1 = __webpack_require__(10);
+let RmqModule = RmqModule_1 = class RmqModule {
+    static register({ name }) {
+        return {
+            module: RmqModule_1,
+            imports: [
+                microservices_1.ClientsModule.registerAsync([
+                    {
+                        name,
+                        useFactory: (configService) => ({
+                            transport: microservices_1.Transport.RMQ,
+                            options: {
+                                urls: [configService.get('RABBIT_MQ_URI')],
+                                queue: configService.get(`RABBIT_MQ_${name}_QUEUE`),
+                            },
+                        }),
+                        inject: [config_1.ConfigService],
+                    },
+                ]),
+            ],
+            exports: [microservices_1.ClientsModule],
+        };
+    }
 };
-MailingModule = __decorate([
+RmqModule = RmqModule_1 = __decorate([
     (0, common_1.Module)({
-        imports: [
-            config_1.ConfigModule.forRoot({
-                isGlobal: true,
-                load: [
-                    app_config_1.default,
-                    mail_config_1.default,
-                ],
-                envFilePath: ['.env'],
-            }),
-            mailer_1.MailerModule.forRootAsync({
-                useClass: mail_config_service_1.MailConfigService,
-            }),
-            common_2.RmqModule
-        ],
-        controllers: [],
-        providers: [mailing_service_1.MailingService],
+        providers: [rmq_service_1.RmqService],
+        exports: [rmq_service_1.RmqService],
     })
-], MailingModule);
-exports.MailingModule = MailingModule;
+], RmqModule);
+exports.RmqModule = RmqModule;
 
 
 /***/ }),
-
-/***/ "./apps/gateway/src/mailing/mailing.service.ts":
-/*!*****************************************************!*\
-  !*** ./apps/gateway/src/mailing/mailing.service.ts ***!
-  \*****************************************************/
+/* 13 */
 /***/ (function(__unused_webpack_module, exports, __webpack_require__) {
 
 
-var __decorate = (this && this.__decorate) || function (decorators, target, key, desc) {
-    var c = arguments.length, r = c < 3 ? target : desc === null ? desc = Object.getOwnPropertyDescriptor(target, key) : desc, d;
-    if (typeof Reflect === "object" && typeof Reflect.decorate === "function") r = Reflect.decorate(decorators, target, key, desc);
-    else for (var i = decorators.length - 1; i >= 0; i--) if (d = decorators[i]) r = (c < 3 ? d(r) : c > 3 ? d(target, key, r) : d(target, key)) || r;
-    return c > 3 && r && Object.defineProperty(target, key, r), r;
+var __createBinding = (this && this.__createBinding) || (Object.create ? (function(o, m, k, k2) {
+    if (k2 === undefined) k2 = k;
+    var desc = Object.getOwnPropertyDescriptor(m, k);
+    if (!desc || ("get" in desc ? !m.__esModule : desc.writable || desc.configurable)) {
+      desc = { enumerable: true, get: function() { return m[k]; } };
+    }
+    Object.defineProperty(o, k2, desc);
+}) : (function(o, m, k, k2) {
+    if (k2 === undefined) k2 = k;
+    o[k2] = m[k];
+}));
+var __exportStar = (this && this.__exportStar) || function(m, exports) {
+    for (var p in m) if (p !== "default" && !Object.prototype.hasOwnProperty.call(exports, p)) __createBinding(exports, m, p);
 };
-var __metadata = (this && this.__metadata) || function (k, v) {
-    if (typeof Reflect === "object" && typeof Reflect.metadata === "function") return Reflect.metadata(k, v);
-};
-var MailingService_1;
-var _a;
 Object.defineProperty(exports, "__esModule", ({ value: true }));
-exports.MailingService = void 0;
-const common_1 = __webpack_require__(/*! @nestjs/common */ "@nestjs/common");
-const mailer_1 = __webpack_require__(/*! @nestjs-modules/mailer */ "@nestjs-modules/mailer");
-let MailingService = MailingService_1 = class MailingService {
-    constructor(mailerService) {
-        this.mailerService = mailerService;
-        this.logger = new common_1.Logger(MailingService_1.name);
-    }
-    async sendEmail(mailData) {
-        this.logger.log("Mailing data...", mailData);
-        await this.mailerService.sendMail(mailData);
-    }
-};
-MailingService = MailingService_1 = __decorate([
-    (0, common_1.Injectable)(),
-    __metadata("design:paramtypes", [typeof (_a = typeof mailer_1.MailerService !== "undefined" && mailer_1.MailerService) === "function" ? _a : Object])
-], MailingService);
-exports.MailingService = MailingService;
+__exportStar(__webpack_require__(14), exports);
 
 
 /***/ }),
-
-/***/ "./libs/common/src/base/base-repository.ts":
-/*!*************************************************!*\
-  !*** ./libs/common/src/base/base-repository.ts ***!
-  \*************************************************/
+/* 14 */
 /***/ ((__unused_webpack_module, exports, __webpack_require__) => {
 
 
 Object.defineProperty(exports, "__esModule", ({ value: true }));
 exports.BaseRepository = void 0;
-const typeorm_1 = __webpack_require__(/*! typeorm */ "typeorm");
+const typeorm_1 = __webpack_require__(15);
 class BaseRepository extends typeorm_1.Repository {
 }
 exports.BaseRepository = BaseRepository;
 
 
 /***/ }),
+/* 15 */
+/***/ ((module) => {
 
-/***/ "./libs/common/src/base/index.ts":
-/*!***************************************!*\
-  !*** ./libs/common/src/base/index.ts ***!
-  \***************************************/
+module.exports = require("typeorm");
+
+/***/ }),
+/* 16 */
 /***/ (function(__unused_webpack_module, exports, __webpack_require__) {
 
 
@@ -1228,15 +833,17 @@ var __exportStar = (this && this.__exportStar) || function(m, exports) {
     for (var p in m) if (p !== "default" && !Object.prototype.hasOwnProperty.call(exports, p)) __createBinding(exports, m, p);
 };
 Object.defineProperty(exports, "__esModule", ({ value: true }));
-__exportStar(__webpack_require__(/*! ./base-repository */ "./libs/common/src/base/base-repository.ts"), exports);
+__exportStar(__webpack_require__(17), exports);
+__exportStar(__webpack_require__(19), exports);
+__exportStar(__webpack_require__(18), exports);
+__exportStar(__webpack_require__(20), exports);
+__exportStar(__webpack_require__(21), exports);
+__exportStar(__webpack_require__(23), exports);
+__exportStar(__webpack_require__(22), exports);
 
 
 /***/ }),
-
-/***/ "./libs/common/src/entities/account.entity.ts":
-/*!****************************************************!*\
-  !*** ./libs/common/src/entities/account.entity.ts ***!
-  \****************************************************/
+/* 17 */
 /***/ (function(__unused_webpack_module, exports, __webpack_require__) {
 
 
@@ -1250,77 +857,204 @@ var __metadata = (this && this.__metadata) || function (k, v) {
     if (typeof Reflect === "object" && typeof Reflect.metadata === "function") return Reflect.metadata(k, v);
 };
 Object.defineProperty(exports, "__esModule", ({ value: true }));
-exports.Account = void 0;
-const typeorm_1 = __webpack_require__(/*! typeorm */ "typeorm");
-const investment_entity_1 = __webpack_require__(/*! ./investment.entity */ "./libs/common/src/entities/investment.entity.ts");
-let Account = class Account {
+exports.Pair = void 0;
+const typeorm_1 = __webpack_require__(15);
+const reserve_entity_1 = __webpack_require__(18);
+const investment_entity_1 = __webpack_require__(21);
+const watch_list_entity_1 = __webpack_require__(23);
+let Pair = class Pair {
 };
 __decorate([
     (0, typeorm_1.PrimaryGeneratedColumn)(),
     __metadata("design:type", Number)
-], Account.prototype, "id", void 0);
+], Pair.prototype, "id", void 0);
 __decorate([
-    (0, typeorm_1.Column)({ name: 'wallet_address', nullable: false }),
+    (0, typeorm_1.Column)(),
     __metadata("design:type", String)
-], Account.prototype, "walletAddress", void 0);
+], Pair.prototype, "pairAddress", void 0);
 __decorate([
-    (0, typeorm_1.Column)({ name: 'email', nullable: true }),
+    (0, typeorm_1.Column)('text'),
     __metadata("design:type", String)
-], Account.prototype, "email", void 0);
+], Pair.prototype, "contractABI", void 0);
 __decorate([
-    (0, typeorm_1.Column)({ name: 'is_active', nullable: false, default: true }),
-    __metadata("design:type", Boolean)
-], Account.prototype, "isActive", void 0);
+    (0, typeorm_1.Column)(),
+    __metadata("design:type", String)
+], Pair.prototype, "blockchain", void 0);
 __decorate([
-    (0, typeorm_1.OneToMany)(() => investment_entity_1.Investment, investment => investment.account),
+    (0, typeorm_1.OneToMany)(() => reserve_entity_1.Reserve, reserve => reserve.pair),
+    (0, typeorm_1.JoinColumn)({ name: 'reserve_ids' }),
+    __metadata("design:type", Array)
+], Pair.prototype, "reserves", void 0);
+__decorate([
+    (0, typeorm_1.OneToMany)(() => investment_entity_1.Investment, investment => investment.pair),
     (0, typeorm_1.JoinColumn)({ name: 'investment_ids' }),
     __metadata("design:type", Array)
-], Account.prototype, "investments", void 0);
-Account = __decorate([
+], Pair.prototype, "investments", void 0);
+__decorate([
+    (0, typeorm_1.OneToMany)(() => watch_list_entity_1.WatchList, watchList => watchList.pair),
+    (0, typeorm_1.JoinColumn)({ name: 'reserve_ids' }),
+    __metadata("design:type", Array)
+], Pair.prototype, "watchlist", void 0);
+Pair = __decorate([
     (0, typeorm_1.Entity)()
-], Account);
-exports.Account = Account;
+], Pair);
+exports.Pair = Pair;
 
 
 /***/ }),
-
-/***/ "./libs/common/src/entities/index.ts":
-/*!*******************************************!*\
-  !*** ./libs/common/src/entities/index.ts ***!
-  \*******************************************/
+/* 18 */
 /***/ (function(__unused_webpack_module, exports, __webpack_require__) {
 
 
-var __createBinding = (this && this.__createBinding) || (Object.create ? (function(o, m, k, k2) {
-    if (k2 === undefined) k2 = k;
-    var desc = Object.getOwnPropertyDescriptor(m, k);
-    if (!desc || ("get" in desc ? !m.__esModule : desc.writable || desc.configurable)) {
-      desc = { enumerable: true, get: function() { return m[k]; } };
-    }
-    Object.defineProperty(o, k2, desc);
-}) : (function(o, m, k, k2) {
-    if (k2 === undefined) k2 = k;
-    o[k2] = m[k];
-}));
-var __exportStar = (this && this.__exportStar) || function(m, exports) {
-    for (var p in m) if (p !== "default" && !Object.prototype.hasOwnProperty.call(exports, p)) __createBinding(exports, m, p);
+var __decorate = (this && this.__decorate) || function (decorators, target, key, desc) {
+    var c = arguments.length, r = c < 3 ? target : desc === null ? desc = Object.getOwnPropertyDescriptor(target, key) : desc, d;
+    if (typeof Reflect === "object" && typeof Reflect.decorate === "function") r = Reflect.decorate(decorators, target, key, desc);
+    else for (var i = decorators.length - 1; i >= 0; i--) if (d = decorators[i]) r = (c < 3 ? d(r) : c > 3 ? d(target, key, r) : d(target, key)) || r;
+    return c > 3 && r && Object.defineProperty(target, key, r), r;
 };
+var __metadata = (this && this.__metadata) || function (k, v) {
+    if (typeof Reflect === "object" && typeof Reflect.metadata === "function") return Reflect.metadata(k, v);
+};
+var _a;
 Object.defineProperty(exports, "__esModule", ({ value: true }));
-__exportStar(__webpack_require__(/*! ./pair.entity */ "./libs/common/src/entities/pair.entity.ts"), exports);
-__exportStar(__webpack_require__(/*! ./price.entity */ "./libs/common/src/entities/price.entity.ts"), exports);
-__exportStar(__webpack_require__(/*! ./reserve.entity */ "./libs/common/src/entities/reserve.entity.ts"), exports);
-__exportStar(__webpack_require__(/*! ./token.entity */ "./libs/common/src/entities/token.entity.ts"), exports);
-__exportStar(__webpack_require__(/*! ./investment.entity */ "./libs/common/src/entities/investment.entity.ts"), exports);
-__exportStar(__webpack_require__(/*! ./watch-list.entity */ "./libs/common/src/entities/watch-list.entity.ts"), exports);
-__exportStar(__webpack_require__(/*! ./account.entity */ "./libs/common/src/entities/account.entity.ts"), exports);
+exports.Reserve = void 0;
+const typeorm_1 = __webpack_require__(15);
+const pair_entity_1 = __webpack_require__(17);
+const price_entity_1 = __webpack_require__(19);
+const token_entity_1 = __webpack_require__(20);
+let Reserve = class Reserve {
+};
+__decorate([
+    (0, typeorm_1.PrimaryGeneratedColumn)(),
+    __metadata("design:type", Number)
+], Reserve.prototype, "id", void 0);
+__decorate([
+    (0, typeorm_1.Column)(),
+    __metadata("design:type", String)
+], Reserve.prototype, "reserve0", void 0);
+__decorate([
+    (0, typeorm_1.Column)(),
+    __metadata("design:type", String)
+], Reserve.prototype, "reserve1", void 0);
+__decorate([
+    (0, typeorm_1.ManyToOne)(() => pair_entity_1.Pair, pair => pair.reserves),
+    (0, typeorm_1.JoinColumn)({ name: 'pair_id' }),
+    __metadata("design:type", typeof (_a = typeof pair_entity_1.Pair !== "undefined" && pair_entity_1.Pair) === "function" ? _a : Object)
+], Reserve.prototype, "pair", void 0);
+__decorate([
+    (0, typeorm_1.OneToMany)(() => price_entity_1.Price, price => price.reserve),
+    (0, typeorm_1.JoinColumn)({ name: 'price_ids' }),
+    __metadata("design:type", Array)
+], Reserve.prototype, "prices", void 0);
+__decorate([
+    (0, typeorm_1.OneToMany)(() => token_entity_1.Token, token => token.reserve),
+    (0, typeorm_1.JoinColumn)({ name: 'token_ids' }),
+    __metadata("design:type", Array)
+], Reserve.prototype, "tokens", void 0);
+Reserve = __decorate([
+    (0, typeorm_1.Entity)()
+], Reserve);
+exports.Reserve = Reserve;
 
 
 /***/ }),
+/* 19 */
+/***/ (function(__unused_webpack_module, exports, __webpack_require__) {
 
-/***/ "./libs/common/src/entities/investment.entity.ts":
-/*!*******************************************************!*\
-  !*** ./libs/common/src/entities/investment.entity.ts ***!
-  \*******************************************************/
+
+var __decorate = (this && this.__decorate) || function (decorators, target, key, desc) {
+    var c = arguments.length, r = c < 3 ? target : desc === null ? desc = Object.getOwnPropertyDescriptor(target, key) : desc, d;
+    if (typeof Reflect === "object" && typeof Reflect.decorate === "function") r = Reflect.decorate(decorators, target, key, desc);
+    else for (var i = decorators.length - 1; i >= 0; i--) if (d = decorators[i]) r = (c < 3 ? d(r) : c > 3 ? d(target, key, r) : d(target, key)) || r;
+    return c > 3 && r && Object.defineProperty(target, key, r), r;
+};
+var __metadata = (this && this.__metadata) || function (k, v) {
+    if (typeof Reflect === "object" && typeof Reflect.metadata === "function") return Reflect.metadata(k, v);
+};
+var _a, _b;
+Object.defineProperty(exports, "__esModule", ({ value: true }));
+exports.Price = void 0;
+const typeorm_1 = __webpack_require__(15);
+const reserve_entity_1 = __webpack_require__(18);
+let Price = class Price {
+};
+__decorate([
+    (0, typeorm_1.PrimaryGeneratedColumn)(),
+    __metadata("design:type", Number)
+], Price.prototype, "id", void 0);
+__decorate([
+    (0, typeorm_1.ManyToOne)(() => reserve_entity_1.Reserve, reserve => reserve.prices),
+    (0, typeorm_1.JoinColumn)({ name: 'reserve_id' }),
+    __metadata("design:type", typeof (_a = typeof reserve_entity_1.Reserve !== "undefined" && reserve_entity_1.Reserve) === "function" ? _a : Object)
+], Price.prototype, "reserve", void 0);
+__decorate([
+    (0, typeorm_1.Column)(),
+    __metadata("design:type", String)
+], Price.prototype, "value", void 0);
+__decorate([
+    (0, typeorm_1.Column)({ type: 'timestamp', default: () => 'CURRENT_TIMESTAMP' }),
+    __metadata("design:type", typeof (_b = typeof Date !== "undefined" && Date) === "function" ? _b : Object)
+], Price.prototype, "date", void 0);
+Price = __decorate([
+    (0, typeorm_1.Entity)()
+], Price);
+exports.Price = Price;
+
+
+/***/ }),
+/* 20 */
+/***/ (function(__unused_webpack_module, exports, __webpack_require__) {
+
+
+var __decorate = (this && this.__decorate) || function (decorators, target, key, desc) {
+    var c = arguments.length, r = c < 3 ? target : desc === null ? desc = Object.getOwnPropertyDescriptor(target, key) : desc, d;
+    if (typeof Reflect === "object" && typeof Reflect.decorate === "function") r = Reflect.decorate(decorators, target, key, desc);
+    else for (var i = decorators.length - 1; i >= 0; i--) if (d = decorators[i]) r = (c < 3 ? d(r) : c > 3 ? d(target, key, r) : d(target, key)) || r;
+    return c > 3 && r && Object.defineProperty(target, key, r), r;
+};
+var __metadata = (this && this.__metadata) || function (k, v) {
+    if (typeof Reflect === "object" && typeof Reflect.metadata === "function") return Reflect.metadata(k, v);
+};
+var _a;
+Object.defineProperty(exports, "__esModule", ({ value: true }));
+exports.Token = void 0;
+const typeorm_1 = __webpack_require__(15);
+const reserve_entity_1 = __webpack_require__(18);
+let Token = class Token {
+};
+__decorate([
+    (0, typeorm_1.PrimaryGeneratedColumn)(),
+    __metadata("design:type", Number)
+], Token.prototype, "id", void 0);
+__decorate([
+    (0, typeorm_1.Column)({ name: 'token_name' }),
+    __metadata("design:type", String)
+], Token.prototype, "tokenName", void 0);
+__decorate([
+    (0, typeorm_1.Column)({ name: 'token_address', nullable: true }),
+    __metadata("design:type", String)
+], Token.prototype, "tokenAddress", void 0);
+__decorate([
+    (0, typeorm_1.Column)({ name: 'token_symbol', nullable: true }),
+    __metadata("design:type", String)
+], Token.prototype, "tokenSymbol", void 0);
+__decorate([
+    (0, typeorm_1.Column)(),
+    __metadata("design:type", Number)
+], Token.prototype, "decimal", void 0);
+__decorate([
+    (0, typeorm_1.ManyToOne)(() => reserve_entity_1.Reserve, reserve => reserve.tokens),
+    (0, typeorm_1.JoinColumn)({ name: 'reserve_id' }),
+    __metadata("design:type", typeof (_a = typeof reserve_entity_1.Reserve !== "undefined" && reserve_entity_1.Reserve) === "function" ? _a : Object)
+], Token.prototype, "reserve", void 0);
+Token = __decorate([
+    (0, typeorm_1.Entity)()
+], Token);
+exports.Token = Token;
+
+
+/***/ }),
+/* 21 */
 /***/ (function(__unused_webpack_module, exports, __webpack_require__) {
 
 
@@ -1336,9 +1070,9 @@ var __metadata = (this && this.__metadata) || function (k, v) {
 var _a, _b, _c;
 Object.defineProperty(exports, "__esModule", ({ value: true }));
 exports.Investment = void 0;
-const typeorm_1 = __webpack_require__(/*! typeorm */ "typeorm");
-const pair_entity_1 = __webpack_require__(/*! ./pair.entity */ "./libs/common/src/entities/pair.entity.ts");
-const account_entity_1 = __webpack_require__(/*! ./account.entity */ "./libs/common/src/entities/account.entity.ts");
+const typeorm_1 = __webpack_require__(15);
+const pair_entity_1 = __webpack_require__(17);
+const account_entity_1 = __webpack_require__(22);
 let Investment = class Investment {
 };
 __decorate([
@@ -1390,11 +1124,7 @@ exports.Investment = Investment;
 
 
 /***/ }),
-
-/***/ "./libs/common/src/entities/pair.entity.ts":
-/*!*************************************************!*\
-  !*** ./libs/common/src/entities/pair.entity.ts ***!
-  \*************************************************/
+/* 22 */
 /***/ (function(__unused_webpack_module, exports, __webpack_require__) {
 
 
@@ -1408,220 +1138,40 @@ var __metadata = (this && this.__metadata) || function (k, v) {
     if (typeof Reflect === "object" && typeof Reflect.metadata === "function") return Reflect.metadata(k, v);
 };
 Object.defineProperty(exports, "__esModule", ({ value: true }));
-exports.Pair = void 0;
-const typeorm_1 = __webpack_require__(/*! typeorm */ "typeorm");
-const reserve_entity_1 = __webpack_require__(/*! ./reserve.entity */ "./libs/common/src/entities/reserve.entity.ts");
-const investment_entity_1 = __webpack_require__(/*! ./investment.entity */ "./libs/common/src/entities/investment.entity.ts");
-const watch_list_entity_1 = __webpack_require__(/*! ./watch-list.entity */ "./libs/common/src/entities/watch-list.entity.ts");
-let Pair = class Pair {
+exports.Account = void 0;
+const typeorm_1 = __webpack_require__(15);
+const investment_entity_1 = __webpack_require__(21);
+let Account = class Account {
 };
 __decorate([
     (0, typeorm_1.PrimaryGeneratedColumn)(),
     __metadata("design:type", Number)
-], Pair.prototype, "id", void 0);
+], Account.prototype, "id", void 0);
 __decorate([
-    (0, typeorm_1.Column)(),
+    (0, typeorm_1.Column)({ name: 'wallet_address', nullable: false }),
     __metadata("design:type", String)
-], Pair.prototype, "pairAddress", void 0);
+], Account.prototype, "walletAddress", void 0);
 __decorate([
-    (0, typeorm_1.Column)('text'),
+    (0, typeorm_1.Column)({ name: 'email', nullable: true }),
     __metadata("design:type", String)
-], Pair.prototype, "contractABI", void 0);
+], Account.prototype, "email", void 0);
 __decorate([
-    (0, typeorm_1.Column)(),
-    __metadata("design:type", String)
-], Pair.prototype, "blockchain", void 0);
+    (0, typeorm_1.Column)({ name: 'is_active', nullable: false, default: true }),
+    __metadata("design:type", Boolean)
+], Account.prototype, "isActive", void 0);
 __decorate([
-    (0, typeorm_1.OneToMany)(() => reserve_entity_1.Reserve, reserve => reserve.pair),
-    (0, typeorm_1.JoinColumn)({ name: 'reserve_ids' }),
-    __metadata("design:type", Array)
-], Pair.prototype, "reserves", void 0);
-__decorate([
-    (0, typeorm_1.OneToMany)(() => investment_entity_1.Investment, investment => investment.pair),
+    (0, typeorm_1.OneToMany)(() => investment_entity_1.Investment, investment => investment.account),
     (0, typeorm_1.JoinColumn)({ name: 'investment_ids' }),
     __metadata("design:type", Array)
-], Pair.prototype, "investments", void 0);
-__decorate([
-    (0, typeorm_1.OneToMany)(() => watch_list_entity_1.WatchList, watchList => watchList.pair),
-    (0, typeorm_1.JoinColumn)({ name: 'reserve_ids' }),
-    __metadata("design:type", Array)
-], Pair.prototype, "watchlist", void 0);
-Pair = __decorate([
+], Account.prototype, "investments", void 0);
+Account = __decorate([
     (0, typeorm_1.Entity)()
-], Pair);
-exports.Pair = Pair;
+], Account);
+exports.Account = Account;
 
 
 /***/ }),
-
-/***/ "./libs/common/src/entities/price.entity.ts":
-/*!**************************************************!*\
-  !*** ./libs/common/src/entities/price.entity.ts ***!
-  \**************************************************/
-/***/ (function(__unused_webpack_module, exports, __webpack_require__) {
-
-
-var __decorate = (this && this.__decorate) || function (decorators, target, key, desc) {
-    var c = arguments.length, r = c < 3 ? target : desc === null ? desc = Object.getOwnPropertyDescriptor(target, key) : desc, d;
-    if (typeof Reflect === "object" && typeof Reflect.decorate === "function") r = Reflect.decorate(decorators, target, key, desc);
-    else for (var i = decorators.length - 1; i >= 0; i--) if (d = decorators[i]) r = (c < 3 ? d(r) : c > 3 ? d(target, key, r) : d(target, key)) || r;
-    return c > 3 && r && Object.defineProperty(target, key, r), r;
-};
-var __metadata = (this && this.__metadata) || function (k, v) {
-    if (typeof Reflect === "object" && typeof Reflect.metadata === "function") return Reflect.metadata(k, v);
-};
-var _a, _b;
-Object.defineProperty(exports, "__esModule", ({ value: true }));
-exports.Price = void 0;
-const typeorm_1 = __webpack_require__(/*! typeorm */ "typeorm");
-const reserve_entity_1 = __webpack_require__(/*! ./reserve.entity */ "./libs/common/src/entities/reserve.entity.ts");
-let Price = class Price {
-};
-__decorate([
-    (0, typeorm_1.PrimaryGeneratedColumn)(),
-    __metadata("design:type", Number)
-], Price.prototype, "id", void 0);
-__decorate([
-    (0, typeorm_1.ManyToOne)(() => reserve_entity_1.Reserve, reserve => reserve.prices),
-    (0, typeorm_1.JoinColumn)({ name: 'reserve_id' }),
-    __metadata("design:type", typeof (_a = typeof reserve_entity_1.Reserve !== "undefined" && reserve_entity_1.Reserve) === "function" ? _a : Object)
-], Price.prototype, "reserve", void 0);
-__decorate([
-    (0, typeorm_1.Column)(),
-    __metadata("design:type", String)
-], Price.prototype, "value", void 0);
-__decorate([
-    (0, typeorm_1.Column)({ type: 'timestamp', default: () => 'CURRENT_TIMESTAMP' }),
-    __metadata("design:type", typeof (_b = typeof Date !== "undefined" && Date) === "function" ? _b : Object)
-], Price.prototype, "date", void 0);
-Price = __decorate([
-    (0, typeorm_1.Entity)()
-], Price);
-exports.Price = Price;
-
-
-/***/ }),
-
-/***/ "./libs/common/src/entities/reserve.entity.ts":
-/*!****************************************************!*\
-  !*** ./libs/common/src/entities/reserve.entity.ts ***!
-  \****************************************************/
-/***/ (function(__unused_webpack_module, exports, __webpack_require__) {
-
-
-var __decorate = (this && this.__decorate) || function (decorators, target, key, desc) {
-    var c = arguments.length, r = c < 3 ? target : desc === null ? desc = Object.getOwnPropertyDescriptor(target, key) : desc, d;
-    if (typeof Reflect === "object" && typeof Reflect.decorate === "function") r = Reflect.decorate(decorators, target, key, desc);
-    else for (var i = decorators.length - 1; i >= 0; i--) if (d = decorators[i]) r = (c < 3 ? d(r) : c > 3 ? d(target, key, r) : d(target, key)) || r;
-    return c > 3 && r && Object.defineProperty(target, key, r), r;
-};
-var __metadata = (this && this.__metadata) || function (k, v) {
-    if (typeof Reflect === "object" && typeof Reflect.metadata === "function") return Reflect.metadata(k, v);
-};
-var _a;
-Object.defineProperty(exports, "__esModule", ({ value: true }));
-exports.Reserve = void 0;
-const typeorm_1 = __webpack_require__(/*! typeorm */ "typeorm");
-const pair_entity_1 = __webpack_require__(/*! ./pair.entity */ "./libs/common/src/entities/pair.entity.ts");
-const price_entity_1 = __webpack_require__(/*! ./price.entity */ "./libs/common/src/entities/price.entity.ts");
-const token_entity_1 = __webpack_require__(/*! ./token.entity */ "./libs/common/src/entities/token.entity.ts");
-let Reserve = class Reserve {
-};
-__decorate([
-    (0, typeorm_1.PrimaryGeneratedColumn)(),
-    __metadata("design:type", Number)
-], Reserve.prototype, "id", void 0);
-__decorate([
-    (0, typeorm_1.Column)(),
-    __metadata("design:type", String)
-], Reserve.prototype, "reserve0", void 0);
-__decorate([
-    (0, typeorm_1.Column)(),
-    __metadata("design:type", String)
-], Reserve.prototype, "reserve1", void 0);
-__decorate([
-    (0, typeorm_1.ManyToOne)(() => pair_entity_1.Pair, pair => pair.reserves),
-    (0, typeorm_1.JoinColumn)({ name: 'pair_id' }),
-    __metadata("design:type", typeof (_a = typeof pair_entity_1.Pair !== "undefined" && pair_entity_1.Pair) === "function" ? _a : Object)
-], Reserve.prototype, "pair", void 0);
-__decorate([
-    (0, typeorm_1.OneToMany)(() => price_entity_1.Price, price => price.reserve),
-    (0, typeorm_1.JoinColumn)({ name: 'price_ids' }),
-    __metadata("design:type", Array)
-], Reserve.prototype, "prices", void 0);
-__decorate([
-    (0, typeorm_1.OneToMany)(() => token_entity_1.Token, token => token.reserve),
-    (0, typeorm_1.JoinColumn)({ name: 'token_ids' }),
-    __metadata("design:type", Array)
-], Reserve.prototype, "tokens", void 0);
-Reserve = __decorate([
-    (0, typeorm_1.Entity)()
-], Reserve);
-exports.Reserve = Reserve;
-
-
-/***/ }),
-
-/***/ "./libs/common/src/entities/token.entity.ts":
-/*!**************************************************!*\
-  !*** ./libs/common/src/entities/token.entity.ts ***!
-  \**************************************************/
-/***/ (function(__unused_webpack_module, exports, __webpack_require__) {
-
-
-var __decorate = (this && this.__decorate) || function (decorators, target, key, desc) {
-    var c = arguments.length, r = c < 3 ? target : desc === null ? desc = Object.getOwnPropertyDescriptor(target, key) : desc, d;
-    if (typeof Reflect === "object" && typeof Reflect.decorate === "function") r = Reflect.decorate(decorators, target, key, desc);
-    else for (var i = decorators.length - 1; i >= 0; i--) if (d = decorators[i]) r = (c < 3 ? d(r) : c > 3 ? d(target, key, r) : d(target, key)) || r;
-    return c > 3 && r && Object.defineProperty(target, key, r), r;
-};
-var __metadata = (this && this.__metadata) || function (k, v) {
-    if (typeof Reflect === "object" && typeof Reflect.metadata === "function") return Reflect.metadata(k, v);
-};
-var _a;
-Object.defineProperty(exports, "__esModule", ({ value: true }));
-exports.Token = void 0;
-const typeorm_1 = __webpack_require__(/*! typeorm */ "typeorm");
-const reserve_entity_1 = __webpack_require__(/*! ./reserve.entity */ "./libs/common/src/entities/reserve.entity.ts");
-let Token = class Token {
-};
-__decorate([
-    (0, typeorm_1.PrimaryGeneratedColumn)(),
-    __metadata("design:type", Number)
-], Token.prototype, "id", void 0);
-__decorate([
-    (0, typeorm_1.Column)({ name: 'token_name' }),
-    __metadata("design:type", String)
-], Token.prototype, "tokenName", void 0);
-__decorate([
-    (0, typeorm_1.Column)({ name: 'token_address', nullable: true }),
-    __metadata("design:type", String)
-], Token.prototype, "tokenAddress", void 0);
-__decorate([
-    (0, typeorm_1.Column)({ name: 'token_symbol', nullable: true }),
-    __metadata("design:type", String)
-], Token.prototype, "tokenSymbol", void 0);
-__decorate([
-    (0, typeorm_1.Column)(),
-    __metadata("design:type", Number)
-], Token.prototype, "decimal", void 0);
-__decorate([
-    (0, typeorm_1.ManyToOne)(() => reserve_entity_1.Reserve, reserve => reserve.tokens),
-    (0, typeorm_1.JoinColumn)({ name: 'reserve_id' }),
-    __metadata("design:type", typeof (_a = typeof reserve_entity_1.Reserve !== "undefined" && reserve_entity_1.Reserve) === "function" ? _a : Object)
-], Token.prototype, "reserve", void 0);
-Token = __decorate([
-    (0, typeorm_1.Entity)()
-], Token);
-exports.Token = Token;
-
-
-/***/ }),
-
-/***/ "./libs/common/src/entities/watch-list.entity.ts":
-/*!*******************************************************!*\
-  !*** ./libs/common/src/entities/watch-list.entity.ts ***!
-  \*******************************************************/
+/* 23 */
 /***/ (function(__unused_webpack_module, exports, __webpack_require__) {
 
 
@@ -1637,8 +1187,8 @@ var __metadata = (this && this.__metadata) || function (k, v) {
 var _a, _b;
 Object.defineProperty(exports, "__esModule", ({ value: true }));
 exports.WatchList = void 0;
-const typeorm_1 = __webpack_require__(/*! typeorm */ "typeorm");
-const pair_entity_1 = __webpack_require__(/*! ./pair.entity */ "./libs/common/src/entities/pair.entity.ts");
+const typeorm_1 = __webpack_require__(15);
+const pair_entity_1 = __webpack_require__(17);
 let WatchList = class WatchList {
 };
 __decorate([
@@ -1661,40 +1211,25 @@ exports.WatchList = WatchList;
 
 
 /***/ }),
+/* 24 */
+/***/ ((module) => {
 
-/***/ "./libs/common/src/index.ts":
-/*!**********************************!*\
-  !*** ./libs/common/src/index.ts ***!
-  \**********************************/
-/***/ (function(__unused_webpack_module, exports, __webpack_require__) {
+module.exports = require("web3");
+
+/***/ }),
+/* 25 */
+/***/ ((__unused_webpack_module, exports) => {
 
 
-var __createBinding = (this && this.__createBinding) || (Object.create ? (function(o, m, k, k2) {
-    if (k2 === undefined) k2 = k;
-    var desc = Object.getOwnPropertyDescriptor(m, k);
-    if (!desc || ("get" in desc ? !m.__esModule : desc.writable || desc.configurable)) {
-      desc = { enumerable: true, get: function() { return m[k]; } };
-    }
-    Object.defineProperty(o, k2, desc);
-}) : (function(o, m, k, k2) {
-    if (k2 === undefined) k2 = k;
-    o[k2] = m[k];
-}));
-var __exportStar = (this && this.__exportStar) || function(m, exports) {
-    for (var p in m) if (p !== "default" && !Object.prototype.hasOwnProperty.call(exports, p)) __createBinding(exports, m, p);
-};
 Object.defineProperty(exports, "__esModule", ({ value: true }));
-__exportStar(__webpack_require__(/*! ./rmq/rmq.service */ "./libs/common/src/rmq/rmq.service.ts"), exports);
-__exportStar(__webpack_require__(/*! ./rmq/rmq.module */ "./libs/common/src/rmq/rmq.module.ts"), exports);
-__exportStar(__webpack_require__(/*! ./base */ "./libs/common/src/base/index.ts"), exports);
+exports.coinERC20Contract = exports.contractABI = exports.MAILING_SERVICE = void 0;
+exports.MAILING_SERVICE = 'MAILING';
+exports.contractABI = '[{"inputs":[],"payable":false,"stateMutability":"nonpayable","type":"constructor"},{"anonymous":false,"inputs":[{"indexed":true,"internalType":"address","name":"owner","type":"address"},{"indexed":true,"internalType":"address","name":"spender","type":"address"},{"indexed":false,"internalType":"uint256","name":"value","type":"uint256"}],"name":"Approval","type":"event"},{"anonymous":false,"inputs":[{"indexed":true,"internalType":"address","name":"sender","type":"address"},{"indexed":false,"internalType":"uint256","name":"amount0","type":"uint256"},{"indexed":false,"internalType":"uint256","name":"amount1","type":"uint256"},{"indexed":true,"internalType":"address","name":"to","type":"address"}],"name":"Burn","type":"event"},{"anonymous":false,"inputs":[{"indexed":true,"internalType":"address","name":"sender","type":"address"},{"indexed":false,"internalType":"uint256","name":"amount0","type":"uint256"},{"indexed":false,"internalType":"uint256","name":"amount1","type":"uint256"}],"name":"Mint","type":"event"},{"anonymous":false,"inputs":[{"indexed":true,"internalType":"address","name":"sender","type":"address"},{"indexed":false,"internalType":"uint256","name":"amount0In","type":"uint256"},{"indexed":false,"internalType":"uint256","name":"amount1In","type":"uint256"},{"indexed":false,"internalType":"uint256","name":"amount0Out","type":"uint256"},{"indexed":false,"internalType":"uint256","name":"amount1Out","type":"uint256"},{"indexed":true,"internalType":"address","name":"to","type":"address"}],"name":"Swap","type":"event"},{"anonymous":false,"inputs":[{"indexed":false,"internalType":"uint112","name":"reserve0","type":"uint112"},{"indexed":false,"internalType":"uint112","name":"reserve1","type":"uint112"}],"name":"Sync","type":"event"},{"anonymous":false,"inputs":[{"indexed":true,"internalType":"address","name":"from","type":"address"},{"indexed":true,"internalType":"address","name":"to","type":"address"},{"indexed":false,"internalType":"uint256","name":"value","type":"uint256"}],"name":"Transfer","type":"event"},{"constant":true,"inputs":[],"name":"DOMAIN_SEPARATOR","outputs":[{"internalType":"bytes32","name":"","type":"bytes32"}],"payable":false,"stateMutability":"view","type":"function"},{"constant":true,"inputs":[],"name":"MINIMUM_LIQUIDITY","outputs":[{"internalType":"uint256","name":"","type":"uint256"}],"payable":false,"stateMutability":"view","type":"function"},{"constant":true,"inputs":[],"name":"PERMIT_TYPEHASH","outputs":[{"internalType":"bytes32","name":"","type":"bytes32"}],"payable":false,"stateMutability":"view","type":"function"},{"constant":true,"inputs":[{"internalType":"address","name":"","type":"address"},{"internalType":"address","name":"","type":"address"}],"name":"allowance","outputs":[{"internalType":"uint256","name":"","type":"uint256"}],"payable":false,"stateMutability":"view","type":"function"},{"constant":false,"inputs":[{"internalType":"address","name":"spender","type":"address"},{"internalType":"uint256","name":"value","type":"uint256"}],"name":"approve","outputs":[{"internalType":"bool","name":"","type":"bool"}],"payable":false,"stateMutability":"nonpayable","type":"function"},{"constant":true,"inputs":[{"internalType":"address","name":"","type":"address"}],"name":"balanceOf","outputs":[{"internalType":"uint256","name":"","type":"uint256"}],"payable":false,"stateMutability":"view","type":"function"},{"constant":false,"inputs":[{"internalType":"address","name":"to","type":"address"}],"name":"burn","outputs":[{"internalType":"uint256","name":"amount0","type":"uint256"},{"internalType":"uint256","name":"amount1","type":"uint256"}],"payable":false,"stateMutability":"nonpayable","type":"function"},{"constant":true,"inputs":[],"name":"decimals","outputs":[{"internalType":"uint8","name":"","type":"uint8"}],"payable":false,"stateMutability":"view","type":"function"},{"constant":true,"inputs":[],"name":"factory","outputs":[{"internalType":"address","name":"","type":"address"}],"payable":false,"stateMutability":"view","type":"function"},{"constant":true,"inputs":[],"name":"getReserves","outputs":[{"internalType":"uint112","name":"_reserve0","type":"uint112"},{"internalType":"uint112","name":"_reserve1","type":"uint112"},{"internalType":"uint32","name":"_blockTimestampLast","type":"uint32"}],"payable":false,"stateMutability":"view","type":"function"},{"constant":false,"inputs":[{"internalType":"address","name":"_token0","type":"address"},{"internalType":"address","name":"_token1","type":"address"}],"name":"initialize","outputs":[],"payable":false,"stateMutability":"nonpayable","type":"function"},{"constant":true,"inputs":[],"name":"kLast","outputs":[{"internalType":"uint256","name":"","type":"uint256"}],"payable":false,"stateMutability":"view","type":"function"},{"constant":false,"inputs":[{"internalType":"address","name":"to","type":"address"}],"name":"mint","outputs":[{"internalType":"uint256","name":"liquidity","type":"uint256"}],"payable":false,"stateMutability":"nonpayable","type":"function"},{"constant":true,"inputs":[],"name":"name","outputs":[{"internalType":"string","name":"","type":"string"}],"payable":false,"stateMutability":"view","type":"function"},{"constant":true,"inputs":[{"internalType":"address","name":"","type":"address"}],"name":"nonces","outputs":[{"internalType":"uint256","name":"","type":"uint256"}],"payable":false,"stateMutability":"view","type":"function"},{"constant":false,"inputs":[{"internalType":"address","name":"owner","type":"address"},{"internalType":"address","name":"spender","type":"address"},{"internalType":"uint256","name":"value","type":"uint256"},{"internalType":"uint256","name":"deadline","type":"uint256"},{"internalType":"uint8","name":"v","type":"uint8"},{"internalType":"bytes32","name":"r","type":"bytes32"},{"internalType":"bytes32","name":"s","type":"bytes32"}],"name":"permit","outputs":[],"payable":false,"stateMutability":"nonpayable","type":"function"},{"constant":true,"inputs":[],"name":"price0CumulativeLast","outputs":[{"internalType":"uint256","name":"","type":"uint256"}],"payable":false,"stateMutability":"view","type":"function"},{"constant":true,"inputs":[],"name":"price1CumulativeLast","outputs":[{"internalType":"uint256","name":"","type":"uint256"}],"payable":false,"stateMutability":"view","type":"function"},{"constant":false,"inputs":[{"internalType":"address","name":"to","type":"address"}],"name":"skim","outputs":[],"payable":false,"stateMutability":"nonpayable","type":"function"},{"constant":false,"inputs":[{"internalType":"uint256","name":"amount0Out","type":"uint256"},{"internalType":"uint256","name":"amount1Out","type":"uint256"},{"internalType":"address","name":"to","type":"address"},{"internalType":"bytes","name":"data","type":"bytes"}],"name":"swap","outputs":[],"payable":false,"stateMutability":"nonpayable","type":"function"},{"constant":true,"inputs":[],"name":"symbol","outputs":[{"internalType":"string","name":"","type":"string"}],"payable":false,"stateMutability":"view","type":"function"},{"constant":false,"inputs":[],"name":"sync","outputs":[],"payable":false,"stateMutability":"nonpayable","type":"function"},{"constant":true,"inputs":[],"name":"token0","outputs":[{"internalType":"address","name":"","type":"address"}],"payable":false,"stateMutability":"view","type":"function"},{"constant":true,"inputs":[],"name":"token1","outputs":[{"internalType":"address","name":"","type":"address"}],"payable":false,"stateMutability":"view","type":"function"},{"constant":true,"inputs":[],"name":"totalSupply","outputs":[{"internalType":"uint256","name":"","type":"uint256"}],"payable":false,"stateMutability":"view","type":"function"},{"constant":false,"inputs":[{"internalType":"address","name":"to","type":"address"},{"internalType":"uint256","name":"value","type":"uint256"}],"name":"transfer","outputs":[{"internalType":"bool","name":"","type":"bool"}],"payable":false,"stateMutability":"nonpayable","type":"function"},{"constant":false,"inputs":[{"internalType":"address","name":"from","type":"address"},{"internalType":"address","name":"to","type":"address"},{"internalType":"uint256","name":"value","type":"uint256"}],"name":"transferFrom","outputs":[{"internalType":"bool","name":"","type":"bool"}],"payable":false,"stateMutability":"nonpayable","type":"function"}]';
+exports.coinERC20Contract = '[{\"constant\":true,\"inputs\":[],\"name\":\"name\",\"outputs\":[{\"name\":\"\",\"type\":\"string\"}],\"payable\":false,\"stateMutability\":\"view\",\"type\":\"function\"},{\"constant\":false,\"inputs\":[{\"name\":\"guy\",\"type\":\"address\"},{\"name\":\"wad\",\"type\":\"uint256\"}],\"name\":\"approve\",\"outputs\":[{\"name\":\"\",\"type\":\"bool\"}],\"payable\":false,\"stateMutability\":\"nonpayable\",\"type\":\"function\"},{\"constant\":true,\"inputs\":[],\"name\":\"totalSupply\",\"outputs\":[{\"name\":\"\",\"type\":\"uint256\"}],\"payable\":false,\"stateMutability\":\"view\",\"type\":\"function\"},{\"constant\":false,\"inputs\":[{\"name\":\"src\",\"type\":\"address\"},{\"name\":\"dst\",\"type\":\"address\"},{\"name\":\"wad\",\"type\":\"uint256\"}],\"name\":\"transferFrom\",\"outputs\":[{\"name\":\"\",\"type\":\"bool\"}],\"payable\":false,\"stateMutability\":\"nonpayable\",\"type\":\"function\"},{\"constant\":false,\"inputs\":[{\"name\":\"wad\",\"type\":\"uint256\"}],\"name\":\"withdraw\",\"outputs\":[],\"payable\":false,\"stateMutability\":\"nonpayable\",\"type\":\"function\"},{\"constant\":true,\"inputs\":[],\"name\":\"decimals\",\"outputs\":[{\"name\":\"\",\"type\":\"uint8\"}],\"payable\":false,\"stateMutability\":\"view\",\"type\":\"function\"},{\"constant\":true,\"inputs\":[{\"name\":\"\",\"type\":\"address\"}],\"name\":\"balanceOf\",\"outputs\":[{\"name\":\"\",\"type\":\"uint256\"}],\"payable\":false,\"stateMutability\":\"view\",\"type\":\"function\"},{\"constant\":true,\"inputs\":[],\"name\":\"symbol\",\"outputs\":[{\"name\":\"\",\"type\":\"string\"}],\"payable\":false,\"stateMutability\":\"view\",\"type\":\"function\"},{\"constant\":false,\"inputs\":[{\"name\":\"dst\",\"type\":\"address\"},{\"name\":\"wad\",\"type\":\"uint256\"}],\"name\":\"transfer\",\"outputs\":[{\"name\":\"\",\"type\":\"bool\"}],\"payable\":false,\"stateMutability\":\"nonpayable\",\"type\":\"function\"},{\"constant\":false,\"inputs\":[],\"name\":\"deposit\",\"outputs\":[],\"payable\":true,\"stateMutability\":\"payable\",\"type\":\"function\"},{\"constant\":true,\"inputs\":[{\"name\":\"\",\"type\":\"address\"},{\"name\":\"\",\"type\":\"address\"}],\"name\":\"allowance\",\"outputs\":[{\"name\":\"\",\"type\":\"uint256\"}],\"payable\":false,\"stateMutability\":\"view\",\"type\":\"function\"},{\"payable\":true,\"stateMutability\":\"payable\",\"type\":\"fallback\"},{\"anonymous\":false,\"inputs\":[{\"indexed\":true,\"name\":\"src\",\"type\":\"address\"},{\"indexed\":true,\"name\":\"guy\",\"type\":\"address\"},{\"indexed\":false,\"name\":\"wad\",\"type\":\"uint256\"}],\"name\":\"Approval\",\"type\":\"event\"},{\"anonymous\":false,\"inputs\":[{\"indexed\":true,\"name\":\"src\",\"type\":\"address\"},{\"indexed\":true,\"name\":\"dst\",\"type\":\"address\"},{\"indexed\":false,\"name\":\"wad\",\"type\":\"uint256\"}],\"name\":\"Transfer\",\"type\":\"event\"},{\"anonymous\":false,\"inputs\":[{\"indexed\":true,\"name\":\"dst\",\"type\":\"address\"},{\"indexed\":false,\"name\":\"wad\",\"type\":\"uint256\"}],\"name\":\"Deposit\",\"type\":\"event\"},{\"anonymous\":false,\"inputs\":[{\"indexed\":true,\"name\":\"src\",\"type\":\"address\"},{\"indexed\":false,\"name\":\"wad\",\"type\":\"uint256\"}],\"name\":\"Withdrawal\",\"type\":\"event\"}]';
 
 
 /***/ }),
-
-/***/ "./libs/common/src/rmq/rmq.module.ts":
-/*!*******************************************!*\
-  !*** ./libs/common/src/rmq/rmq.module.ts ***!
-  \*******************************************/
+/* 26 */
 /***/ (function(__unused_webpack_module, exports, __webpack_require__) {
 
 
@@ -1704,51 +1239,466 @@ var __decorate = (this && this.__decorate) || function (decorators, target, key,
     else for (var i = decorators.length - 1; i >= 0; i--) if (d = decorators[i]) r = (c < 3 ? d(r) : c > 3 ? d(target, key, r) : d(target, key)) || r;
     return c > 3 && r && Object.defineProperty(target, key, r), r;
 };
-var RmqModule_1;
+var __metadata = (this && this.__metadata) || function (k, v) {
+    if (typeof Reflect === "object" && typeof Reflect.metadata === "function") return Reflect.metadata(k, v);
+};
+var __param = (this && this.__param) || function (paramIndex, decorator) {
+    return function (target, key) { decorator(target, key, paramIndex); }
+};
+var CoinepyService_1;
+var _a, _b, _c, _d, _e;
 Object.defineProperty(exports, "__esModule", ({ value: true }));
-exports.RmqModule = void 0;
-const common_1 = __webpack_require__(/*! @nestjs/common */ "@nestjs/common");
-const config_1 = __webpack_require__(/*! @nestjs/config */ "@nestjs/config");
-const microservices_1 = __webpack_require__(/*! @nestjs/microservices */ "@nestjs/microservices");
-const rmq_service_1 = __webpack_require__(/*! ./rmq.service */ "./libs/common/src/rmq/rmq.service.ts");
-let RmqModule = RmqModule_1 = class RmqModule {
-    static register({ name }) {
+exports.CoinepyService = void 0;
+const common_1 = __webpack_require__(1);
+const typeorm_1 = __webpack_require__(7);
+const gateway_repository_1 = __webpack_require__(8);
+const entities_1 = __webpack_require__(16);
+const typeorm_2 = __webpack_require__(15);
+const gateway_service_1 = __webpack_require__(6);
+const mailing_service_1 = __webpack_require__(27);
+let CoinepyService = CoinepyService_1 = class CoinepyService {
+    constructor(datasource, gatewayRepository, mailingService, gatewayService, investementRepository) {
+        this.datasource = datasource;
+        this.gatewayRepository = gatewayRepository;
+        this.mailingService = mailingService;
+        this.gatewayService = gatewayService;
+        this.investementRepository = investementRepository;
+        this.logger = new common_1.Logger(CoinepyService_1.name);
+    }
+    getQueryRunner() {
+        return this.datasource.createQueryRunner();
+    }
+    async getAllByTime(hour, page = 1, pageSize = 10) {
+        const fiveHoursAgo = new Date();
+        fiveHoursAgo.setHours(fiveHoursAgo.getHours() - hour);
+        const [pairs, total] = await this.gatewayRepository
+            .createQueryBuilder("pair")
+            .leftJoinAndSelect("pair.reserves", "reserve")
+            .leftJoinAndSelect("reserve.prices", "price", "price.date >= :fiveHoursAgo", { fiveHoursAgo })
+            .leftJoinAndSelect("reserve.tokens", "token")
+            .where("price.id IS NOT NULL")
+            .andWhere("reserve.id IS NOT NULL")
+            .andWhere("token.id IS NOT NULL")
+            .skip((page - 1) * pageSize)
+            .take(pageSize)
+            .getManyAndCount();
+        if (page === 0) {
+            page = 1;
+            pageSize = total;
+        }
+        const totalPages = Math.ceil(total / pageSize);
         return {
-            module: RmqModule_1,
-            imports: [
-                microservices_1.ClientsModule.registerAsync([
-                    {
-                        name,
-                        useFactory: (configService) => ({
-                            transport: microservices_1.Transport.RMQ,
-                            options: {
-                                urls: [configService.get('RABBIT_MQ_URI')],
-                                queue: configService.get(`RABBIT_MQ_${name}_QUEUE`),
-                            },
-                        }),
-                        inject: [config_1.ConfigService],
-                    },
-                ]),
-            ],
-            exports: [microservices_1.ClientsModule],
+            pairs,
+            totalPages,
+            totalPairs: total,
+            currentPage: page,
         };
     }
+    calculateGrowthPercentage(prices) {
+        if (prices.length < 2) {
+            return 0;
+        }
+        const initialPrice = parseFloat(prices[0].value);
+        const finalPrice = parseFloat(prices[prices.length - 1].value);
+        const percentageChange = ((finalPrice - initialPrice) / initialPrice) * 100;
+        const formattedPercentageChange = percentageChange.toFixed(4);
+        return parseFloat(formattedPercentageChange);
+    }
+    async getAllByTimeAndToken(hour, token) {
+        const fiveHoursAgo = new Date();
+        fiveHoursAgo.setHours(fiveHoursAgo.getHours() - hour);
+        const pairs = await this.gatewayRepository
+            .createQueryBuilder("pair")
+            .leftJoinAndSelect("pair.reserves", "reserve")
+            .leftJoinAndSelect("reserve.prices", "price", "price.date >= :fiveHoursAgo", { fiveHoursAgo })
+            .leftJoinAndSelect("reserve.tokens", "token", "token.tokenName = :token", { token })
+            .where("price.id IS NOT NULL")
+            .andWhere("reserve.id IS NOT NULL")
+            .andWhere("token.id IS NOT NULL")
+            .getMany();
+        let parsList = [];
+        pairs.forEach((pair) => {
+            if (pair.reserves[0])
+                if (pair.reserves[0].tokens.length > 0) {
+                    const growthPercentage = this.calculateGrowthPercentage(pair.reserves[0].prices);
+                    pair.reserves[0].growthPercentage = growthPercentage;
+                    parsList.push(pair);
+                }
+        });
+        if (parsList.length > 0)
+            return parsList;
+        return {
+            code: 200,
+            data: null,
+            msg: `Token ${token} not found.`,
+        };
+    }
+    async getAll(page = 1, pageSize = 10) {
+        const [pairs, total] = await this.gatewayRepository
+            .createQueryBuilder("pair")
+            .leftJoinAndSelect("pair.reserves", "reserve")
+            .leftJoinAndSelect("reserve.prices", "price")
+            .leftJoinAndSelect("reserve.tokens", "token")
+            .where("price.id IS NOT NULL")
+            .andWhere("reserve.id IS NOT NULL")
+            .andWhere("token.id IS NOT NULL")
+            .skip((page - 1) * pageSize)
+            .take(pageSize)
+            .getManyAndCount();
+        const totalPages = Math.ceil(total / pageSize);
+        return {
+            pairs,
+            totalPages,
+            totalPairs: total,
+            currentPage: page,
+        };
+    }
+    async runWithDelay(pairsList, delay, chunkSize, callback) {
+        let index = 0;
+        const intervalId = setInterval(async () => {
+            const chunk = pairsList.slice(index, index + chunkSize);
+            index += chunkSize;
+            if (chunk.length === 0) {
+                clearInterval(intervalId);
+            }
+            else {
+                await callback(chunk);
+            }
+        }, delay);
+    }
+    async calculatePrice() {
+        try {
+            let pairsList = await this.gatewayRepository
+                .createQueryBuilder("pair")
+                .leftJoinAndSelect("pair.reserves", "reserve")
+                .leftJoinAndSelect("reserve.prices", "price")
+                .leftJoinAndSelect("reserve.tokens", "token")
+                .where("price.id IS NOT NULL")
+                .andWhere("reserve.id IS NOT NULL")
+                .andWhere("token.id IS NOT NULL")
+                .getMany();
+            const delay = 1000;
+            const chunkSize = 20;
+            await this.runWithDelay(pairsList, delay, chunkSize, async (chunk) => {
+                console.log("chunk 222:", chunk.length);
+                const promises = chunk.map(async (pairToken, i) => {
+                    let reserve0, reserve1 = null;
+                    let results = await this.gatewayService.getPairReserves(pairToken);
+                    if (results)
+                        if (pairToken.reserves[0])
+                            if (pairToken.reserves[0].tokens[1] &&
+                                pairToken.reserves[0].tokens[0]) {
+                                reserve0 = results.reserve0;
+                                reserve1 = results.reserve1;
+                                const token0Value = this.gatewayService.calculateWethBridgValues(reserve0, pairToken.reserves[0].tokens[0].decimal, reserve1, pairToken.reserves[0].tokens[1].decimal);
+                                await this.gatewayService.updateReserve(reserve0, reserve1, pairToken.id, pairToken.reserves[0].id);
+                                await this.gatewayService.savePrice(token0Value, pairToken.reserves[0].id);
+                            }
+                });
+                await Promise.all(promises);
+            });
+            return { code: 200, msg: "Price has been updated" };
+        }
+        catch (e) {
+            return { code: 500, msg: e };
+        }
+    }
+    async checkGrowthNotifictaion() {
+        var _a;
+        let tokensPOriceBytime = await this.getAllByTime(2, 0);
+        let growth = 0;
+        let growthTokens = "";
+        let isGrowth = false;
+        if (((_a = tokensPOriceBytime.pairs) === null || _a === void 0 ? void 0 : _a.length) > 0) {
+            tokensPOriceBytime.pairs.forEach(async (pair) => {
+                if (pair.reserves[0])
+                    if (pair.reserves[0].tokens[0] && pair.reserves[0].tokens[1])
+                        if (pair.reserves[0].tokens[0].tokenName &&
+                            pair.reserves[0].tokens[1].tokenName)
+                            if (pair.reserves.length > 0 && pair.reserves[0].prices) {
+                                growth = this.calculateGrowthPercentage(pair.reserves[0].prices);
+                                if (growth >= 3) {
+                                    isGrowth = true;
+                                    growthTokens =
+                                        growthTokens +
+                                            ` Growth for token ${pair.reserves[0].tokens[0].tokenName} /
+          ${pair.reserves[0].tokens[1].tokenName} in the last 5 hours is ${growth} % <br></br> <br></br>`;
+                                    this.logger.log(`Growth for token ${pair.reserves[0].tokens[0].tokenName} /
+            ${pair.reserves[0].tokens[1].tokenName} is ${growth} %`);
+                                }
+                            }
+                            else
+                                this.logger.log("Error while retreiving price", pair);
+            });
+            let msgEmail = {
+                to: "demo@example.invalid",
+                subject: "COINEPY BUMP DETECTED",
+                text: growthTokens,
+                from: "demo@example.invalid",
+                template: "./send-email",
+                context: {
+                    subject: "COINEPY BUMP DETECTED",
+                    title: "COINEPY | YOU WAY TO GROWTH",
+                    text: growthTokens,
+                },
+            };
+            this.logger.log("Sending email started...");
+            if (isGrowth)
+                this.mailingService.sendEmail(msgEmail);
+            this.logger.log("Sending email ended...");
+        }
+    }
+    async getInvest() {
+        const investments = await this.gatewayRepository
+            .createQueryBuilder("investment")
+            .leftJoinAndSelect("investment.pair", "pair")
+            .leftJoinAndSelect("pair.reserves", "reserve")
+            .leftJoinAndSelect("reserve.prices", "price")
+            .leftJoinAndSelect("reserve.tokens", "token")
+            .getMany();
+        return investments;
+    }
+    async getInvestByAccountID(accountId, blockchain) {
+        try {
+            const investments = await this.investementRepository
+                .createQueryBuilder("investment")
+                .where("investment.account = :accountId", { accountId })
+                .where("investment.blockchain = :blockchain", { blockchain })
+                .getMany();
+            if (!investments || investments.length === 0) {
+                throw new common_1.NotFoundException(`No investments found for account with id ${accountId} or blockchain ${blockchain}`);
+            }
+            return investments;
+        }
+        catch (error) {
+            throw new common_1.NotFoundException(`No investments found for account with id ${accountId}`);
+        }
+    }
+    async getInvestByPairId(pairId) {
+        const investments = await this.gatewayRepository
+            .createQueryBuilder("investment")
+            .leftJoinAndSelect("investment.pair", "pair")
+            .leftJoinAndSelect("pair.reserves", "reserve")
+            .leftJoinAndSelect("reserve.prices", "price")
+            .leftJoinAndSelect("reserve.tokens", "token", "tokens IS NOT NULL")
+            .where("pair.id = :pairId", { pairId })
+            .getMany();
+        if (!investments || investments.length === 0) {
+            throw new common_1.NotFoundException(`No investments found for pair with id ${pairId}`);
+        }
+        return investments;
+    }
+    async searchTokens(searchKey, page, pageSize) {
+        const [pairs, total] = await this.gatewayRepository
+            .createQueryBuilder("pair")
+            .leftJoinAndSelect("pair.reserves", "reserve")
+            .leftJoinAndSelect("reserve.prices", "price")
+            .leftJoinAndSelect("reserve.tokens", "token")
+            .where("price.id IS NOT NULL")
+            .andWhere("reserve.id IS NOT NULL")
+            .andWhere("token.id IS NOT NULL")
+            .andWhere("token.tokenAddress IS NOT NULL")
+            .andWhere("token.tokenName LIKE :searchKey OR token.tokenSymbol LIKE :searchKey OR token.tokenAddress LIKE :searchKey", { searchKey: `%${searchKey}%` })
+            .skip((page - 1) * pageSize)
+            .take(pageSize)
+            .getManyAndCount();
+        const totalPages = Math.ceil(total / pageSize);
+        return {
+            pairs,
+            totalPages,
+            totalPairs: total,
+            currentPage: page,
+        };
+    }
+    isValidTokenAddress(address) {
+        const tokenAddressPattern = /^0x[0-9a-fA-F]{40}$/;
+        return tokenAddressPattern.test(address);
+    }
+    async invest(request) {
+        const queryRunner = this.getQueryRunner();
+        try {
+            if (request.investement.blockchain !== "BSC") {
+                console.log("Blockchain not supported yet");
+                return { code: 500, msg: "Blockchain not supported yet" };
+            }
+            if (!this.isValidTokenAddress(request.investement.tokenAddress))
+                return { code: 500, msg: "Token address is not valid." };
+            const investmentRepository = queryRunner.manager.getRepository(entities_1.Investment);
+            const existingInvetsement = await investmentRepository.findOne({
+                where: {
+                    tokenAddress: request.investement.tokenAddress,
+                    blockchain: request.investement.blockchain,
+                },
+            });
+            if (existingInvetsement) {
+                console.log("Investement already exists");
+                return { code: 500, msg: "Investement already exists" };
+            }
+            let accountBalanaceOf = await this.gatewayService.getAccountBalance(request.investement.account_id, request.investement.tokenAddress, request.investement.blockchain);
+            if (accountBalanaceOf == 0)
+                return { code: 500, msg: "This account balance is 0" };
+            await queryRunner.startTransaction();
+            const prepareObject = {
+                investedAmount: accountBalanaceOf,
+                tokenAddress: request.investement.tokenAddress,
+                account: request.investement.account_id,
+                blockchain: request.investement.blockchain,
+            };
+            const newInvestment = await investmentRepository.save(prepareObject);
+            await queryRunner.commitTransaction();
+            return newInvestment;
+        }
+        catch (err) {
+            console.log("Error : ", err);
+            return { ccode: 500, msg: "An Error occured!" };
+        }
+        finally {
+            await queryRunner.release();
+        }
+    }
 };
-RmqModule = RmqModule_1 = __decorate([
-    (0, common_1.Module)({
-        providers: [rmq_service_1.RmqService],
-        exports: [rmq_service_1.RmqService],
-    })
-], RmqModule);
-exports.RmqModule = RmqModule;
+CoinepyService = CoinepyService_1 = __decorate([
+    (0, common_1.Injectable)(),
+    __param(1, (0, typeorm_1.InjectRepository)(entities_1.Pair)),
+    __param(4, (0, typeorm_1.InjectRepository)(entities_1.Investment)),
+    __metadata("design:paramtypes", [typeof (_a = typeof typeorm_2.DataSource !== "undefined" && typeorm_2.DataSource) === "function" ? _a : Object, typeof (_b = typeof gateway_repository_1.GatewayRepository !== "undefined" && gateway_repository_1.GatewayRepository) === "function" ? _b : Object, typeof (_c = typeof mailing_service_1.MailingService !== "undefined" && mailing_service_1.MailingService) === "function" ? _c : Object, typeof (_d = typeof gateway_service_1.GatewayService !== "undefined" && gateway_service_1.GatewayService) === "function" ? _d : Object, typeof (_e = typeof typeorm_2.Repository !== "undefined" && typeorm_2.Repository) === "function" ? _e : Object])
+], CoinepyService);
+exports.CoinepyService = CoinepyService;
 
 
 /***/ }),
+/* 27 */
+/***/ (function(__unused_webpack_module, exports, __webpack_require__) {
 
-/***/ "./libs/common/src/rmq/rmq.service.ts":
-/*!********************************************!*\
-  !*** ./libs/common/src/rmq/rmq.service.ts ***!
-  \********************************************/
+
+var __decorate = (this && this.__decorate) || function (decorators, target, key, desc) {
+    var c = arguments.length, r = c < 3 ? target : desc === null ? desc = Object.getOwnPropertyDescriptor(target, key) : desc, d;
+    if (typeof Reflect === "object" && typeof Reflect.decorate === "function") r = Reflect.decorate(decorators, target, key, desc);
+    else for (var i = decorators.length - 1; i >= 0; i--) if (d = decorators[i]) r = (c < 3 ? d(r) : c > 3 ? d(target, key, r) : d(target, key)) || r;
+    return c > 3 && r && Object.defineProperty(target, key, r), r;
+};
+var __metadata = (this && this.__metadata) || function (k, v) {
+    if (typeof Reflect === "object" && typeof Reflect.metadata === "function") return Reflect.metadata(k, v);
+};
+var MailingService_1;
+var _a;
+Object.defineProperty(exports, "__esModule", ({ value: true }));
+exports.MailingService = void 0;
+const common_1 = __webpack_require__(1);
+const mailer_1 = __webpack_require__(28);
+let MailingService = MailingService_1 = class MailingService {
+    constructor(mailerService) {
+        this.mailerService = mailerService;
+        this.logger = new common_1.Logger(MailingService_1.name);
+    }
+    async sendEmail(mailData) {
+        this.logger.log("Mailing data...", mailData);
+        await this.mailerService.sendMail(mailData);
+    }
+};
+MailingService = MailingService_1 = __decorate([
+    (0, common_1.Injectable)(),
+    __metadata("design:paramtypes", [typeof (_a = typeof mailer_1.MailerService !== "undefined" && mailer_1.MailerService) === "function" ? _a : Object])
+], MailingService);
+exports.MailingService = MailingService;
+
+
+/***/ }),
+/* 28 */
+/***/ ((module) => {
+
+module.exports = require("@nestjs-modules/mailer");
+
+/***/ }),
+/* 29 */
+/***/ ((module) => {
+
+module.exports = require("@nestjs/schedule");
+
+/***/ }),
+/* 30 */
+/***/ (function(__unused_webpack_module, exports, __webpack_require__) {
+
+
+var __decorate = (this && this.__decorate) || function (decorators, target, key, desc) {
+    var c = arguments.length, r = c < 3 ? target : desc === null ? desc = Object.getOwnPropertyDescriptor(target, key) : desc, d;
+    if (typeof Reflect === "object" && typeof Reflect.decorate === "function") r = Reflect.decorate(decorators, target, key, desc);
+    else for (var i = decorators.length - 1; i >= 0; i--) if (d = decorators[i]) r = (c < 3 ? d(r) : c > 3 ? d(target, key, r) : d(target, key)) || r;
+    return c > 3 && r && Object.defineProperty(target, key, r), r;
+};
+Object.defineProperty(exports, "__esModule", ({ value: true }));
+exports.MailingModule = void 0;
+const common_1 = __webpack_require__(1);
+const mailing_service_1 = __webpack_require__(27);
+const config_1 = __webpack_require__(2);
+const common_2 = __webpack_require__(9);
+const app_config_1 = __webpack_require__(31);
+const mail_config_1 = __webpack_require__(32);
+const mailer_1 = __webpack_require__(28);
+const mail_config_service_1 = __webpack_require__(33);
+let MailingModule = class MailingModule {
+};
+MailingModule = __decorate([
+    (0, common_1.Module)({
+        imports: [
+            config_1.ConfigModule.forRoot({
+                isGlobal: true,
+                load: [
+                    app_config_1.default,
+                    mail_config_1.default,
+                ],
+                envFilePath: ['.env'],
+            }),
+            mailer_1.MailerModule.forRootAsync({
+                useClass: mail_config_service_1.MailConfigService,
+            }),
+            common_2.RmqModule
+        ],
+        controllers: [],
+        providers: [mailing_service_1.MailingService],
+    })
+], MailingModule);
+exports.MailingModule = MailingModule;
+
+
+/***/ }),
+/* 31 */
+/***/ ((__unused_webpack_module, exports, __webpack_require__) => {
+
+
+Object.defineProperty(exports, "__esModule", ({ value: true }));
+const config_1 = __webpack_require__(2);
+exports["default"] = (0, config_1.registerAs)('app', () => ({
+    nodeEnv: process.env.NODE_ENV,
+    name: process.env.APP_NAME,
+    workingDirectory: process.env.PWD || process.cwd(),
+    port: parseInt(process.env.APP_PORT || process.env.PORT, 10) || 3000,
+    apiPrefix: process.env.API_PREFIX || 'api',
+}));
+
+
+/***/ }),
+/* 32 */
+/***/ ((__unused_webpack_module, exports, __webpack_require__) => {
+
+
+Object.defineProperty(exports, "__esModule", ({ value: true }));
+const config_1 = __webpack_require__(2);
+exports["default"] = (0, config_1.registerAs)('mail', () => ({
+    port: parseInt(process.env.MAIL_PORT, 10),
+    host: process.env.MAIL_HOST,
+    user: process.env.MAIL_USER,
+    password: process.env.MAIL_PASSWORD,
+    defaultEmail: process.env.MAIL_DEFAULT_EMAIL,
+    defaultName: process.env.MAIL_DEFAULT_NAME,
+    ignoreTLS: process.env.MAIL_IGNORE_TLS === 'true',
+    secure: process.env.MAIL_SECURE === 'true',
+    requireTLS: process.env.MAIL_REQUIRE_TLS === 'true',
+}));
+
+
+/***/ }),
+/* 33 */
 /***/ (function(__unused_webpack_module, exports, __webpack_require__) {
 
 
@@ -1763,151 +1713,61 @@ var __metadata = (this && this.__metadata) || function (k, v) {
 };
 var _a;
 Object.defineProperty(exports, "__esModule", ({ value: true }));
-exports.RmqService = void 0;
-const common_1 = __webpack_require__(/*! @nestjs/common */ "@nestjs/common");
-const config_1 = __webpack_require__(/*! @nestjs/config */ "@nestjs/config");
-const microservices_1 = __webpack_require__(/*! @nestjs/microservices */ "@nestjs/microservices");
-let RmqService = class RmqService {
+exports.MailConfigService = void 0;
+const path = __webpack_require__(34);
+const common_1 = __webpack_require__(1);
+const config_1 = __webpack_require__(2);
+const handlebars_adapter_1 = __webpack_require__(35);
+let MailConfigService = class MailConfigService {
     constructor(configService) {
         this.configService = configService;
     }
-    getOptions(queue, noAck = false) {
+    createMailerOptions() {
         return {
-            transport: microservices_1.Transport.RMQ,
-            options: {
-                urls: [this.configService.get('RABBIT_MQ_URI')],
-                queue: this.configService.get(`RABBIT_MQ_MAILING_QUEUE`),
-                noAck,
-                persistent: true,
+            transport: {
+                host: "send.one.com",
+                port: 465,
+                auth: {
+                    user: "demo@example.invalid",
+                    pass: "REPLACE_LOCALLY",
+                },
+            },
+            template: {
+                dir: path.join(process.env.PWD, 'apps/mailing/src/mail-templates'),
+                adapter: new handlebars_adapter_1.HandlebarsAdapter(),
+                options: {
+                    partials: {
+                        dir: path.join(process.env.PWD, 'apps/mailing/src/mail-templates'),
+                        options: {
+                            strict: true,
+                        },
+                    },
+                },
             },
         };
     }
-    ack(context) {
-        const channel = context.getChannelRef();
-        const originalMessage = context.getMessage();
-        channel.ack(originalMessage);
-    }
 };
-RmqService = __decorate([
+MailConfigService = __decorate([
     (0, common_1.Injectable)(),
     __metadata("design:paramtypes", [typeof (_a = typeof config_1.ConfigService !== "undefined" && config_1.ConfigService) === "function" ? _a : Object])
-], RmqService);
-exports.RmqService = RmqService;
+], MailConfigService);
+exports.MailConfigService = MailConfigService;
 
 
 /***/ }),
-
-/***/ "@nestjs-modules/mailer":
-/*!*****************************************!*\
-  !*** external "@nestjs-modules/mailer" ***!
-  \*****************************************/
-/***/ ((module) => {
-
-module.exports = require("@nestjs-modules/mailer");
-
-/***/ }),
-
-/***/ "@nestjs-modules/mailer/dist/adapters/handlebars.adapter":
-/*!**************************************************************************!*\
-  !*** external "@nestjs-modules/mailer/dist/adapters/handlebars.adapter" ***!
-  \**************************************************************************/
-/***/ ((module) => {
-
-module.exports = require("@nestjs-modules/mailer/dist/adapters/handlebars.adapter");
-
-/***/ }),
-
-/***/ "@nestjs/common":
-/*!*********************************!*\
-  !*** external "@nestjs/common" ***!
-  \*********************************/
-/***/ ((module) => {
-
-module.exports = require("@nestjs/common");
-
-/***/ }),
-
-/***/ "@nestjs/config":
-/*!*********************************!*\
-  !*** external "@nestjs/config" ***!
-  \*********************************/
-/***/ ((module) => {
-
-module.exports = require("@nestjs/config");
-
-/***/ }),
-
-/***/ "@nestjs/core":
-/*!*******************************!*\
-  !*** external "@nestjs/core" ***!
-  \*******************************/
-/***/ ((module) => {
-
-module.exports = require("@nestjs/core");
-
-/***/ }),
-
-/***/ "@nestjs/microservices":
-/*!****************************************!*\
-  !*** external "@nestjs/microservices" ***!
-  \****************************************/
-/***/ ((module) => {
-
-module.exports = require("@nestjs/microservices");
-
-/***/ }),
-
-/***/ "@nestjs/schedule":
-/*!***********************************!*\
-  !*** external "@nestjs/schedule" ***!
-  \***********************************/
-/***/ ((module) => {
-
-module.exports = require("@nestjs/schedule");
-
-/***/ }),
-
-/***/ "@nestjs/typeorm":
-/*!**********************************!*\
-  !*** external "@nestjs/typeorm" ***!
-  \**********************************/
-/***/ ((module) => {
-
-module.exports = require("@nestjs/typeorm");
-
-/***/ }),
-
-/***/ "typeorm":
-/*!**************************!*\
-  !*** external "typeorm" ***!
-  \**************************/
-/***/ ((module) => {
-
-module.exports = require("typeorm");
-
-/***/ }),
-
-/***/ "web3":
-/*!***********************!*\
-  !*** external "web3" ***!
-  \***********************/
-/***/ ((module) => {
-
-module.exports = require("web3");
-
-/***/ }),
-
-/***/ "path":
-/*!***********************!*\
-  !*** external "path" ***!
-  \***********************/
+/* 34 */
 /***/ ((module) => {
 
 module.exports = require("path");
 
-/***/ })
+/***/ }),
+/* 35 */
+/***/ ((module) => {
 
-/******/ 	});
+module.exports = require("@nestjs-modules/mailer/dist/adapters/handlebars.adapter");
+
+/***/ })
+/******/ 	]);
 /************************************************************************/
 /******/ 	// The module cache
 /******/ 	var __webpack_module_cache__ = {};
@@ -1938,15 +1798,12 @@ var __webpack_exports__ = {};
 // This entry need to be wrapped in an IIFE because it need to be isolated against other modules in the chunk.
 (() => {
 var exports = __webpack_exports__;
-/*!**********************************!*\
-  !*** ./apps/gateway/src/main.ts ***!
-  \**********************************/
 
 Object.defineProperty(exports, "__esModule", ({ value: true }));
-const common_1 = __webpack_require__(/*! @nestjs/common */ "@nestjs/common");
-const config_1 = __webpack_require__(/*! @nestjs/config */ "@nestjs/config");
-const core_1 = __webpack_require__(/*! @nestjs/core */ "@nestjs/core");
-const gateway_module_1 = __webpack_require__(/*! ./gateway.module */ "./apps/gateway/src/gateway.module.ts");
+const common_1 = __webpack_require__(1);
+const config_1 = __webpack_require__(2);
+const core_1 = __webpack_require__(3);
+const gateway_module_1 = __webpack_require__(4);
 async function bootstrap() {
     const app = await core_1.NestFactory.create(gateway_module_1.GatewayModule);
     app.enableCors();
@@ -1954,7 +1811,7 @@ async function bootstrap() {
     app.setGlobalPrefix(apiVersion);
     app.useGlobalPipes(new common_1.ValidationPipe());
     const configService = app.get(config_1.ConfigService);
-    await app.listen(2323);
+    await app.listen(4000);
     common_1.Logger.log("Gateway is running on port ", configService.get('PORT'));
 }
 bootstrap();
