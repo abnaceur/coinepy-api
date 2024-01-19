@@ -175,16 +175,15 @@ export class CoinepyService {
         .leftJoinAndSelect("reserve.tokens", "token")
         .getMany();
 
-      const delay = 1000; // 1 second
+      const delay = 2000; // 1 second
       const chunkSize = 20;
-
-      console.log("pairsList :", pairsList.length);
 
       await this.runWithDelay(pairsList, delay, chunkSize, async (chunk) => {
         const promises = chunk.map(async (pairToken) => {
           try {
             let reserve0,
               reserve1 = null;
+
             let results = await this.gatewayService.getPairReserves(pairToken);
 
             if (results && pairToken.reserves[0]) {
@@ -201,14 +200,15 @@ export class CoinepyService {
                     tokens[1].decimal
                   );
 
-                await this.gatewayService.updateReserve(
+                this.gatewayService.updateReserve(
                   reserve0,
                   reserve1,
                   pairToken.id,
                   pairToken.reserves[0].id
                 );
 
-                await this.gatewayService.savePrice(
+
+                this.gatewayService.savePrice(
                   token0Value,
                   pairToken.reserves[0].id
                 );
@@ -296,7 +296,8 @@ export class CoinepyService {
       .execute();
 
     if (result.affected === 0) {
-      throw new NotFoundException(`No WatchList records found`);
+      this.logger.log('No WatchList records found')
+      // throw new NotFoundException(`No WatchList records found`);
     }
 
     return result;
@@ -308,12 +309,9 @@ export class CoinepyService {
     this.logger.log(
       "Cron job is running... a new coin price calculation will be executed"
     );
-    try {
-      this.removeWatchList();
-    } catch (e) {
-      this.logger.log("Error ", e);
-    }
-
+   
+    await this.removeWatchList();
+   
     // Call calculate price
     await this.calculatePrice();
 

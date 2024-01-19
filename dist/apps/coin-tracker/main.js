@@ -150,9 +150,8 @@ let CoinepyService = CoinepyService_1 = class CoinepyService {
                 .leftJoinAndSelect("reserve.prices", "price")
                 .leftJoinAndSelect("reserve.tokens", "token")
                 .getMany();
-            const delay = 1000;
+            const delay = 2000;
             const chunkSize = 20;
-            console.log("pairsList :", pairsList.length);
             await this.runWithDelay(pairsList, delay, chunkSize, async (chunk) => {
                 const promises = chunk.map(async (pairToken) => {
                     try {
@@ -164,8 +163,8 @@ let CoinepyService = CoinepyService_1 = class CoinepyService {
                                 reserve0 = results.reserve0;
                                 reserve1 = results.reserve1;
                                 const token0Value = this.gatewayService.calculateWethBridgValues(reserve0, tokens[0].decimal, reserve1, tokens[1].decimal);
-                                await this.gatewayService.updateReserve(reserve0, reserve1, pairToken.id, pairToken.reserves[0].id);
-                                await this.gatewayService.savePrice(token0Value, pairToken.reserves[0].id);
+                                this.gatewayService.updateReserve(reserve0, reserve1, pairToken.id, pairToken.reserves[0].id);
+                                this.gatewayService.savePrice(token0Value, pairToken.reserves[0].id);
                             }
                         }
                     }
@@ -236,18 +235,13 @@ let CoinepyService = CoinepyService_1 = class CoinepyService {
             .from(entities_1.WatchList)
             .execute();
         if (result.affected === 0) {
-            throw new common_1.NotFoundException(`No WatchList records found`);
+            this.logger.log('No WatchList records found');
         }
         return result;
     }
     async handleCron() {
         this.logger.log("Cron job is running... a new coin price calculation will be executed");
-        try {
-            this.removeWatchList();
-        }
-        catch (e) {
-            this.logger.log("Error ", e);
-        }
+        await this.removeWatchList();
         await this.calculatePrice();
         await this.checkGrowthNotifictaion();
         this.logger.log("Cron job finished task... a new coin price calculation has been executed");
@@ -421,7 +415,7 @@ GatewayModule = __decorate([
                 type: "mysql",
                 host: "localhost",
                 port: 3306,
-                username: "root",
+                username: "abn",
                 password: "root",
                 database: "coinepy",
                 entities: [entities_1.WatchList, entities_1.Pair, entities_1.Price, entities_1.Reserve, entities_1.Token, entities_1.Investment, entities_1.Account],
@@ -543,12 +537,15 @@ let GatewayService = GatewayService_1 = class GatewayService {
             await queryRunner.commitTransaction();
             return newPrice;
         }
+        catch (e) {
+            this.logger.log("An error occured", e);
+        }
         finally {
             await queryRunner.release();
         }
     }
     calculateWethBridgValues(reserve0, yoken0Decimal, reserve1, reserve1Decimal) {
-        return reserve1 / 10 ** reserve1Decimal / (reserve0 / 10 ** yoken0Decimal);
+        return (reserve1 / (10 ** reserve1Decimal)) / (reserve0 / (10 ** yoken0Decimal));
     }
     async addTokens(tokenName, decimal, reserveId) {
         const queryRunner = this.getQueryRunner();

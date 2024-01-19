@@ -106,6 +106,8 @@ export class GatewayService {
       await queryRunner.commitTransaction();
 
       return newPrice; // Returning the result of the save operation
+    } catch (e) {
+      this.logger.log("An error occured", e)
     } finally {
       // Ensure that the queryRunner is always released
       await queryRunner.release();
@@ -114,7 +116,7 @@ export class GatewayService {
 
   // Calculate the price
   calculateWethBridgValues(reserve0, yoken0Decimal, reserve1, reserve1Decimal) {
-    return reserve1 / 10 ** reserve1Decimal / (reserve0 / 10 ** yoken0Decimal);
+    return (reserve1 / (10 ** reserve1Decimal)) / (reserve0 / (10 ** yoken0Decimal));
   }
 
   // Save token
@@ -122,7 +124,7 @@ export class GatewayService {
     const queryRunner = this.getQueryRunner();
     try {
       if (!decimal || !tokenName || !reserveId) return;
-      if (decimal == undefined) return; 
+      if (decimal == undefined) return;
       await queryRunner.startTransaction();
 
       const prepareObject: any = {
@@ -141,7 +143,7 @@ export class GatewayService {
 
       return newToken; // Returning the result of the save operation
     } catch (e) {
-        this.logger.log("Errpr", e)
+      this.logger.log("Errpr", e);
     } finally {
       // Ensure that the queryRunner is always released
       await queryRunner.release();
