@@ -18,6 +18,6 @@ RUN npm run build ${MS_NAME}
 
 RUN chmod 777 run_app.sh
 
-EXPOSE 4000
+EXPOSE 3000
 
 CMD /bin/bash -c "./run_app.sh"
