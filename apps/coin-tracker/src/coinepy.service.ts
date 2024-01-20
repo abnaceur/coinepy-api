@@ -170,7 +170,7 @@ export class CoinepyService {
     try {
       const batchSize = 20; // Adjust the batch size as needed
       const startRange = 0;
-      const endRange = 100;
+      const endRange = 250;
   
       const pairsList = await this.gatewayRepository
         .createQueryBuilder("pair")
