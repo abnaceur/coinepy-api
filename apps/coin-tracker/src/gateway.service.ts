@@ -22,7 +22,7 @@ export class GatewayService {
     @InjectRepository(Reserve)
     private readonly reserveRepository: Repository<Reserve>,
     @InjectRepository(Price)
-    private readonly priceRepository: Repository<Price>,
+    private readonly priceRepository: Repository<Price>
   ) {
     this.bscEndpoint = `https://bsc-dataseed.binance.org/`;
     this.ethEndpoint = `https://mainnet.infura.io/v3/REPLACE_WITH_LOCAL_ID`;
@@ -90,9 +90,9 @@ export class GatewayService {
 
   // Save price
   async savePrice(value, reserveId) {
-    const queryRunner = this.getQueryRunner();
+    // const queryRunner = this.getQueryRunner();
     try {
-      await queryRunner.startTransaction();
+      // await queryRunner.startTransaction();
 
       const prepareObject: any = {
         value,
@@ -101,22 +101,20 @@ export class GatewayService {
 
       // Assuming Pair is the correct entity for your case
       // const priceRepository = queryRunner.manager.getRepository(Price);
-      const newPrice = await this.priceRepository.save(prepareObject);
+
+      this.priceRepository.save(prepareObject);
 
       // commit the transaction
-      await queryRunner.commitTransaction();
-      return newPrice; // Returning the result of the save operation
+      // await queryRunner.commitTransaction();
+      return true; // Returning the result of the save operation
     } catch (e) {
-      this.logger.log("An error occured savePrice ", e)
-    } finally {
-      // Ensure that the queryRunner is always released
-      await queryRunner.release();
+      this.logger.log("An error occured savePrice ", e);
     }
   }
 
   // Calculate the price
   calculateWethBridgValues(reserve0, yoken0Decimal, reserve1, reserve1Decimal) {
-    return (reserve1 / (10 ** reserve1Decimal)) / (reserve0 / (10 ** yoken0Decimal));
+    return reserve1 / 10 ** reserve1Decimal / (reserve0 / 10 ** yoken0Decimal);
   }
 
   // Save token
@@ -210,9 +208,9 @@ export class GatewayService {
     pairId: number,
     reserveId: number
   ) {
-    const queryRunner = this.getQueryRunner();
+    // const queryRunner = this.getQueryRunner();
     try {
-      await queryRunner.startTransaction();
+      // await queryRunner.startTransaction();
 
       // Assuming Pair is the correct entity for your case
       let existingReserve = await this.reserveRepository.findOne({
@@ -224,16 +222,13 @@ export class GatewayService {
       existingReserve.reserve0 = reserve0;
       existingReserve.reserve1 = reserve1;
 
-      const newReserve = await this.reserveRepository.save(existingReserve);
+      this.reserveRepository.save(existingReserve);
 
       // commit the transaction
-      await queryRunner.commitTransaction();
+      // queryRunner.commitTransaction();
       return existingReserve[0]; // Returning the result of the save operation
     } catch (e) {
       throw e;
-    } finally {
-      // Ensure that the queryRunner is always released
-      await queryRunner.release();
     }
   }
 

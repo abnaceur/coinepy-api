@@ -539,26 +539,20 @@ let GatewayService = GatewayService_1 = class GatewayService {
         }
     }
     async savePrice(value, reserveId) {
-        const queryRunner = this.getQueryRunner();
         try {
-            await queryRunner.startTransaction();
             const prepareObject = {
                 value,
                 reserve: reserveId,
             };
-            const newPrice = await this.priceRepository.save(prepareObject);
-            await queryRunner.commitTransaction();
-            return newPrice;
+            this.priceRepository.save(prepareObject);
+            return true;
         }
         catch (e) {
             this.logger.log("An error occured savePrice ", e);
         }
-        finally {
-            await queryRunner.release();
-        }
     }
     calculateWethBridgValues(reserve0, yoken0Decimal, reserve1, reserve1Decimal) {
-        return (reserve1 / (10 ** reserve1Decimal)) / (reserve0 / (10 ** yoken0Decimal));
+        return reserve1 / 10 ** reserve1Decimal / (reserve0 / 10 ** yoken0Decimal);
     }
     async addTokens(tokenName, decimal, reserveId) {
         const queryRunner = this.getQueryRunner();
@@ -623,9 +617,7 @@ let GatewayService = GatewayService_1 = class GatewayService {
         }
     }
     async updateReserve(reserve0, reserve1, pairId, reserveId) {
-        const queryRunner = this.getQueryRunner();
         try {
-            await queryRunner.startTransaction();
             let existingReserve = await this.reserveRepository.findOne({
                 where: { id: reserveId },
             });
@@ -633,15 +625,11 @@ let GatewayService = GatewayService_1 = class GatewayService {
                 throw new Error("Reserve Doesn not exit!");
             existingReserve.reserve0 = reserve0;
             existingReserve.reserve1 = reserve1;
-            const newReserve = await this.reserveRepository.save(existingReserve);
-            await queryRunner.commitTransaction();
+            this.reserveRepository.save(existingReserve);
             return existingReserve[0];
         }
         catch (e) {
             throw e;
-        }
-        finally {
-            await queryRunner.release();
         }
     }
     initProvider(blockchain) {
