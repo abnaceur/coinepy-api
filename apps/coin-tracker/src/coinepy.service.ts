@@ -10,6 +10,8 @@ import { MailingService } from "./mailing/mailing.service";
 @Injectable()
 export class CoinepyService {
   private readonly logger = new Logger(CoinepyService.name);
+  private startRange = 0;
+  private endRange = 350;
 
   constructor(
     private readonly datasource: DataSource,
@@ -81,7 +83,6 @@ export class CoinepyService {
     // Format the result to two decimal places
     let formattedPercentageChange = percentageChange.toFixed(4);
 
-    console.log("formattedPercentageChange :", formattedPercentageChange);
     return parseFloat(formattedPercentageChange); // Convert the string back to a float
   }
 
@@ -169,42 +170,39 @@ export class CoinepyService {
   async calculatePrice() {
     try {
       const batchSize = 20; // Adjust the batch size as needed
-      const startRange = 0;
-      const endRange = 100;
-  
+
       const pairsList = await this.gatewayRepository
         .createQueryBuilder("pair")
         .leftJoinAndSelect("pair.reserves", "reserve")
         .leftJoinAndSelect("reserve.prices", "price")
         .leftJoinAndSelect("reserve.tokens", "token")
-        .skip(startRange) // Skip pairs before the start of the range
-        .take(endRange - startRange) // Limit the number of pairs within the range
+        .skip(this.startRange) // Skip pairs before the start of the range
+        .take(this.endRange - this.startRange) // Limit the number of pairs within the range
         .getMany();
-  
+
       const totalPairs = pairsList.length;
       const delay = 2000; // 2 seconds
-  
+
       for (let i = 0; i <= totalPairs - batchSize; i += batchSize) {
         const chunk = pairsList.slice(i, i + batchSize);
         const chunkSize = chunk.length;
-  
-        this.logger.log(
-          `Processing pairs ${i + startRange} to ${i + chunkSize - 1 + startRange} in batches of ${chunkSize}...`
-        );
-  
+
         await this.runWithDelay(chunk, delay, chunkSize, async (batch) => {
           const promises = batch.map(async (pairToken) => {
             try {
-              let reserve0, reserve1 = null;
-  
-              let results = await this.gatewayService.getPairReserves(pairToken);
-  
+              let reserve0,
+                reserve1 = null;
+
+              let results = await this.gatewayService.getPairReserves(
+                pairToken
+              );
+
               if (results && pairToken.reserves[0]) {
                 const tokens = pairToken.reserves[0].tokens;
                 if (tokens[1] && tokens[0]) {
                   reserve0 = results.reserve0;
                   reserve1 = results.reserve1;
-  
+
                   const token0Value =
                     this.gatewayService.calculateWethBridgValues(
                       reserve0,
@@ -212,19 +210,19 @@ export class CoinepyService {
                       reserve1,
                       tokens[1].decimal
                     );
-  
+
                   this.gatewayService.updateReserve(
                     reserve0,
                     reserve1,
                     pairToken.id,
                     pairToken.reserves[0].id
                   );
-  
+
                   this.logger.log(
                     "Price has been saved for ",
                     pairToken.reserves[0].id
                   );
-  
+
                   this.gatewayService.savePrice(
                     token0Value,
                     pairToken.reserves[0].id
@@ -235,21 +233,37 @@ export class CoinepyService {
               console.error("Error processing pair:", error);
             }
           });
-  
+
           await Promise.all(promises);
         });
       }
-  
+
       return { code: 200, msg: "Price has been updated" };
     } catch (e) {
       console.error("Error calculating price:", e);
       return { code: 500, msg: "Internal server error" };
     }
   }
-  
 
   async checkGrowthNotifictaion() {
-    let tokensPOriceBytime = await this.getAllByTime(1);
+    const fiveHoursAgo = new Date();
+    fiveHoursAgo.setHours(fiveHoursAgo.getHours() - 1);
+
+    let tokensPOriceBytime = await this.gatewayRepository
+      .createQueryBuilder("pair")
+      .leftJoinAndSelect("pair.reserves", "reserve")
+      .leftJoinAndSelect(
+        "reserve.prices",
+        "price",
+        "price.date >= :fiveHoursAgo",
+        { fiveHoursAgo }
+      )
+      .leftJoinAndSelect("reserve.tokens", "token")
+      // .where("token.id IS NOT NULL AND price.id IS NOT NULL") // Add this condition for non-empty tokens and prices
+      .skip(this.startRange) // Skip pairs before the start of the range
+      .take(this.endRange - this.startRange) // Limit the number of pairs within the range
+      .getMany();
+
     let growth = 0;
     let growthTokens = "";
     let isGrowth = false;
@@ -328,7 +342,7 @@ export class CoinepyService {
     this.logger.log(
       "Cron job is running... a new coin price calculation will be executed"
     );
-   
+
     await this.removeWatchList();
 
     // Call calculate price
