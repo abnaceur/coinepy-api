@@ -20,7 +20,9 @@ export class GatewayService {
     @Inject("bscEndpoint") private bscEndpoint: string,
     @Inject("ethEndpoint") private ethEndpoint: string,
     @InjectRepository(Reserve)
-    private readonly reserveRepository: Repository<Reserve>
+    private readonly reserveRepository: Repository<Reserve>,
+    @InjectRepository(Price)
+    private readonly priceRepository: Repository<Price>,
   ) {
     this.bscEndpoint = `https://bsc-dataseed.binance.org/`;
     this.ethEndpoint = `https://mainnet.infura.io/v3/REPLACE_WITH_LOCAL_ID`;
@@ -98,13 +100,12 @@ export class GatewayService {
       };
 
       // Assuming Pair is the correct entity for your case
-      const priceRepository = queryRunner.manager.getRepository(Price);
+      // const priceRepository = queryRunner.manager.getRepository(Price);
 
-      const newPrice = await priceRepository.save(prepareObject);
+      const newPrice = await this.priceRepository.save(prepareObject);
 
       // commit the transaction
       await queryRunner.commitTransaction();
-      this.logger.log("Price value saved")
       return newPrice; // Returning the result of the save operation
     } catch (e) {
       this.logger.log("An error occured savePrice ", e)

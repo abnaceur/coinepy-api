@@ -40,8 +40,6 @@ let CoinepyService = CoinepyService_1 = class CoinepyService {
         this.mailingService = mailingService;
         this.gatewayService = gatewayService;
         this.logger = new common_1.Logger(CoinepyService_1.name);
-        this.startRange = 0;
-        this.endRange = 10;
     }
     getQueryRunner() {
         return this.datasource.createQueryRunner();
@@ -81,6 +79,7 @@ let CoinepyService = CoinepyService_1 = class CoinepyService {
         const finalPrice = parseFloat(prices[prices.length - 1].value);
         let percentageChange = ((finalPrice - initialPrice) / initialPrice) * 100;
         let formattedPercentageChange = percentageChange.toFixed(4);
+        console.log("formattedPercentageChange :", formattedPercentageChange);
         return parseFloat(formattedPercentageChange);
     }
     async getAllByTimeAndToken(hour, token) {
@@ -145,44 +144,36 @@ let CoinepyService = CoinepyService_1 = class CoinepyService {
     }
     async calculatePrice() {
         try {
-            const batchSize = 20;
             const pairsList = await this.gatewayRepository
                 .createQueryBuilder("pair")
                 .leftJoinAndSelect("pair.reserves", "reserve")
                 .leftJoinAndSelect("reserve.prices", "price")
                 .leftJoinAndSelect("reserve.tokens", "token")
-                .skip(this.startRange)
-                .take(this.endRange - this.startRange)
                 .getMany();
-            const totalPairs = pairsList.length;
-            const delay = 2000;
-            for (let i = 0; i <= totalPairs - batchSize; i += batchSize) {
-                const chunk = pairsList.slice(i, i + batchSize);
-                const chunkSize = chunk.length;
-                await this.runWithDelay(chunk, delay, chunkSize, async (batch) => {
-                    const promises = batch.map(async (pairToken) => {
-                        try {
-                            let reserve0, reserve1 = null;
-                            let results = await this.gatewayService.getPairReserves(pairToken);
-                            if (results && pairToken.reserves[0]) {
-                                const tokens = pairToken.reserves[0].tokens;
-                                if (tokens[1] && tokens[0]) {
-                                    reserve0 = results.reserve0;
-                                    reserve1 = results.reserve1;
-                                    const token0Value = this.gatewayService.calculateWethBridgValues(reserve0, tokens[0].decimal, reserve1, tokens[1].decimal);
-                                    this.gatewayService.updateReserve(reserve0, reserve1, pairToken.id, pairToken.reserves[0].id);
-                                    this.logger.log("Price has been saved for ", pairToken.reserves[0].id);
-                                    this.gatewayService.savePrice(token0Value, pairToken.reserves[0].id);
-                                }
+            const delay = 1000;
+            const chunkSize = 20;
+            await this.runWithDelay(pairsList, delay, chunkSize, async (chunk) => {
+                const promises = chunk.map(async (pairToken) => {
+                    try {
+                        let reserve0, reserve1 = null;
+                        let results = await this.gatewayService.getPairReserves(pairToken);
+                        if (results && pairToken.reserves[0]) {
+                            const tokens = pairToken.reserves[0].tokens;
+                            if (tokens[1] && tokens[0]) {
+                                reserve0 = results.reserve0;
+                                reserve1 = results.reserve1;
+                                const token0Value = this.gatewayService.calculateWethBridgValues(reserve0, tokens[0].decimal, reserve1, tokens[1].decimal);
+                                this.gatewayService.updateReserve(reserve0, reserve1, pairToken.id, pairToken.reserves[0].id);
+                                this.gatewayService.savePrice(token0Value, pairToken.reserves[0].id);
                             }
                         }
-                        catch (error) {
-                            console.error("Error processing pair:", error);
-                        }
-                    });
-                    await Promise.all(promises);
+                    }
+                    catch (error) {
+                        console.error("Error processing pair:", error);
+                    }
                 });
-            }
+                await Promise.all(promises);
+            });
             return { code: 200, msg: "Price has been updated" };
         }
         catch (e) {
@@ -191,16 +182,7 @@ let CoinepyService = CoinepyService_1 = class CoinepyService {
         }
     }
     async checkGrowthNotifictaion() {
-        const fiveHoursAgo = new Date();
-        fiveHoursAgo.setHours(fiveHoursAgo.getHours() - 1);
-        let tokensPOriceBytime = await this.gatewayRepository
-            .createQueryBuilder("pair")
-            .leftJoinAndSelect("pair.reserves", "reserve")
-            .leftJoinAndSelect("reserve.prices", "price", "price.date >= :fiveHoursAgo", { fiveHoursAgo })
-            .leftJoinAndSelect("reserve.tokens", "token")
-            .skip(this.startRange)
-            .take(this.endRange - this.startRange)
-            .getMany();
+        let tokensPOriceBytime = await this.getAllByTime(1);
         let growth = 0;
         let growthTokens = "";
         let isGrowth = false;
@@ -212,6 +194,7 @@ let CoinepyService = CoinepyService_1 = class CoinepyService {
                             pair.reserves[0].tokens[1].tokenName)
                             if (pair.reserves.length > 0 && pair.reserves[0].prices) {
                                 growth = this.calculateGrowthPercentage(pair.reserves[0].prices);
+                                this.logger.log(`${idx}: - ${pair.reserves[0].tokens[0].tokenName} growth is `, growth);
                                 if (growth >= 3) {
                                     this.createWatchList({ pairId: pair.id });
                                     isGrowth = true;
@@ -252,13 +235,18 @@ let CoinepyService = CoinepyService_1 = class CoinepyService {
             .from(entities_1.WatchList)
             .execute();
         if (result.affected === 0) {
-            this.logger.log("No WatchList records found");
+            this.logger.log('No WatchList records found');
         }
         return result;
     }
     async handleCron() {
         this.logger.log("Cron job is running... a new coin price calculation will be executed");
-        await this.removeWatchList();
+        try {
+            this.removeWatchList();
+        }
+        catch (e) {
+            this.logger.log("Error ", e);
+        }
         await this.calculatePrice();
         await this.checkGrowthNotifictaion();
         this.logger.log("Cron job finished task... a new coin price calculation has been executed");
@@ -496,7 +484,7 @@ var __param = (this && this.__param) || function (paramIndex, decorator) {
     return function (target, key) { decorator(target, key, paramIndex); }
 };
 var GatewayService_1;
-var _a, _b, _c;
+var _a, _b, _c, _d;
 Object.defineProperty(exports, "__esModule", ({ value: true }));
 exports.GatewayService = void 0;
 const common_1 = __webpack_require__(/*! @nestjs/common */ "@nestjs/common");
@@ -507,12 +495,13 @@ const typeorm_2 = __webpack_require__(/*! typeorm */ "typeorm");
 const web3_1 = __webpack_require__(/*! web3 */ "web3");
 const services_1 = __webpack_require__(/*! ./constants/services */ "./apps/coin-tracker/src/constants/services.ts");
 let GatewayService = GatewayService_1 = class GatewayService {
-    constructor(datasource, gatewayRepository, bscEndpoint, ethEndpoint, reserveRepository) {
+    constructor(datasource, gatewayRepository, bscEndpoint, ethEndpoint, reserveRepository, priceRepository) {
         this.datasource = datasource;
         this.gatewayRepository = gatewayRepository;
         this.bscEndpoint = bscEndpoint;
         this.ethEndpoint = ethEndpoint;
         this.reserveRepository = reserveRepository;
+        this.priceRepository = priceRepository;
         this.logger = new common_1.Logger(GatewayService_1.name);
         this.bscEndpoint = `https://bsc-dataseed.binance.org/`;
         this.ethEndpoint = `https://mainnet.infura.io/v3/REPLACE_WITH_LOCAL_ID`;
@@ -549,10 +538,8 @@ let GatewayService = GatewayService_1 = class GatewayService {
                 value,
                 reserve: reserveId,
             };
-            const priceRepository = queryRunner.manager.getRepository(entities_1.Price);
-            const newPrice = await priceRepository.save(prepareObject);
+            const newPrice = await this.priceRepository.save(prepareObject);
             await queryRunner.commitTransaction();
-            this.logger.log("Price value saved");
             return newPrice;
         }
         catch (e) {
@@ -676,7 +663,8 @@ GatewayService = GatewayService_1 = __decorate([
     __param(2, (0, common_1.Inject)("bscEndpoint")),
     __param(3, (0, common_1.Inject)("ethEndpoint")),
     __param(4, (0, typeorm_1.InjectRepository)(entities_1.Reserve)),
-    __metadata("design:paramtypes", [typeof (_a = typeof typeorm_2.DataSource !== "undefined" && typeorm_2.DataSource) === "function" ? _a : Object, typeof (_b = typeof gateway_repository_1.GatewayRepository !== "undefined" && gateway_repository_1.GatewayRepository) === "function" ? _b : Object, String, String, typeof (_c = typeof typeorm_2.Repository !== "undefined" && typeorm_2.Repository) === "function" ? _c : Object])
+    __param(5, (0, typeorm_1.InjectRepository)(entities_1.Price)),
+    __metadata("design:paramtypes", [typeof (_a = typeof typeorm_2.DataSource !== "undefined" && typeorm_2.DataSource) === "function" ? _a : Object, typeof (_b = typeof gateway_repository_1.GatewayRepository !== "undefined" && gateway_repository_1.GatewayRepository) === "function" ? _b : Object, String, String, typeof (_c = typeof typeorm_2.Repository !== "undefined" && typeorm_2.Repository) === "function" ? _c : Object, typeof (_d = typeof typeorm_2.Repository !== "undefined" && typeorm_2.Repository) === "function" ? _d : Object])
 ], GatewayService);
 exports.GatewayService = GatewayService;
 

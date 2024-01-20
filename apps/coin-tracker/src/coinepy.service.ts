@@ -10,8 +10,6 @@ import { MailingService } from "./mailing/mailing.service";
 @Injectable()
 export class CoinepyService {
   private readonly logger = new Logger(CoinepyService.name);
-  private startRange = 0;
-  private endRange = 10;
 
   constructor(
     private readonly datasource: DataSource,
@@ -83,6 +81,7 @@ export class CoinepyService {
     // Format the result to two decimal places
     let formattedPercentageChange = percentageChange.toFixed(4);
 
+    console.log("formattedPercentageChange :", formattedPercentageChange);
     return parseFloat(formattedPercentageChange); // Convert the string back to a float
   }
 
@@ -169,74 +168,59 @@ export class CoinepyService {
 
   async calculatePrice() {
     try {
-      const batchSize = 20; // Adjust the batch size as needed
-
       const pairsList = await this.gatewayRepository
         .createQueryBuilder("pair")
         .leftJoinAndSelect("pair.reserves", "reserve")
         .leftJoinAndSelect("reserve.prices", "price")
         .leftJoinAndSelect("reserve.tokens", "token")
-        .skip(this.startRange) // Skip pairs before the start of the range
-        .take(this.endRange - this.startRange) // Limit the number of pairs within the range
         .getMany();
 
-      const totalPairs = pairsList.length;
-      const delay = 2000; // 2 seconds
+      const delay = 1000; // 1 second
+      const chunkSize = 20;
 
-      for (let i = 0; i <= totalPairs - batchSize; i += batchSize) {
-        const chunk = pairsList.slice(i, i + batchSize);
-        const chunkSize = chunk.length;
+      await this.runWithDelay(pairsList, delay, chunkSize, async (chunk) => {
+        const promises = chunk.map(async (pairToken) => {
+          try {
+            let reserve0,
+              reserve1 = null;
 
-        await this.runWithDelay(chunk, delay, chunkSize, async (batch) => {
-          const promises = batch.map(async (pairToken) => {
-            try {
-              let reserve0,
-                reserve1 = null;
+            let results = await this.gatewayService.getPairReserves(pairToken);
 
-              let results = await this.gatewayService.getPairReserves(
-                pairToken
-              );
+            if (results && pairToken.reserves[0]) {
+              const tokens = pairToken.reserves[0].tokens;
+              if (tokens[1] && tokens[0]) {
+                reserve0 = results.reserve0;
+                reserve1 = results.reserve1;
 
-              if (results && pairToken.reserves[0]) {
-                const tokens = pairToken.reserves[0].tokens;
-                if (tokens[1] && tokens[0]) {
-                  reserve0 = results.reserve0;
-                  reserve1 = results.reserve1;
-
-                  const token0Value =
-                    this.gatewayService.calculateWethBridgValues(
-                      reserve0,
-                      tokens[0].decimal,
-                      reserve1,
-                      tokens[1].decimal
-                    );
-
-                  this.gatewayService.updateReserve(
+                const token0Value =
+                  this.gatewayService.calculateWethBridgValues(
                     reserve0,
+                    tokens[0].decimal,
                     reserve1,
-                    pairToken.id,
-                    pairToken.reserves[0].id
+                    tokens[1].decimal
                   );
 
-                  this.logger.log(
-                    "Price has been saved for ",
-                    pairToken.reserves[0].id
-                  );
+                this.gatewayService.updateReserve(
+                  reserve0,
+                  reserve1,
+                  pairToken.id,
+                  pairToken.reserves[0].id
+                );
 
-                  this.gatewayService.savePrice(
-                    token0Value,
-                    pairToken.reserves[0].id
-                  );
-                }
+
+                this.gatewayService.savePrice(
+                  token0Value,
+                  pairToken.reserves[0].id
+                );
               }
-            } catch (error) {
-              console.error("Error processing pair:", error);
             }
-          });
-
-          await Promise.all(promises);
+          } catch (error) {
+            console.error("Error processing pair:", error);
+          }
         });
-      }
+
+        await Promise.all(promises);
+      });
 
       return { code: 200, msg: "Price has been updated" };
     } catch (e) {
@@ -246,24 +230,7 @@ export class CoinepyService {
   }
 
   async checkGrowthNotifictaion() {
-    const fiveHoursAgo = new Date();
-    fiveHoursAgo.setHours(fiveHoursAgo.getHours() - 1);
-
-    let tokensPOriceBytime = await this.gatewayRepository
-      .createQueryBuilder("pair")
-      .leftJoinAndSelect("pair.reserves", "reserve")
-      .leftJoinAndSelect(
-        "reserve.prices",
-        "price",
-        "price.date >= :fiveHoursAgo",
-        { fiveHoursAgo }
-      )
-      .leftJoinAndSelect("reserve.tokens", "token")
-      // .where("token.id IS NOT NULL AND price.id IS NOT NULL") // Add this condition for non-empty tokens and prices
-      .skip(this.startRange) // Skip pairs before the start of the range
-      .take(this.endRange - this.startRange) // Limit the number of pairs within the range
-      .getMany();
-
+    let tokensPOriceBytime = await this.getAllByTime(1);
     let growth = 0;
     let growthTokens = "";
     let isGrowth = false;
@@ -281,10 +248,10 @@ export class CoinepyService {
                   pair.reserves[0].prices
                 );
 
-                // this.logger.log(
-                //   `${idx}: - ${pair.reserves[0].tokens[0].tokenName} growth is `,
-                //   growth
-                // );
+                this.logger.log(
+                  `${idx}: - ${pair.reserves[0].tokens[0].tokenName} growth is `,
+                  growth
+                );
                 if (growth >= 3) {
                   this.createWatchList({ pairId: pair.id });
                   isGrowth = true;
@@ -329,7 +296,7 @@ export class CoinepyService {
       .execute();
 
     if (result.affected === 0) {
-      this.logger.log("No WatchList records found");
+      this.logger.log('No WatchList records found')
       // throw new NotFoundException(`No WatchList records found`);
     }
 
@@ -342,8 +309,11 @@ export class CoinepyService {
     this.logger.log(
       "Cron job is running... a new coin price calculation will be executed"
     );
-
-    await this.removeWatchList();
+    try {
+      this.removeWatchList();
+    } catch (e) {
+      this.logger.log("Error ", e);
+    }
 
     // Call calculate price
     await this.calculatePrice();
