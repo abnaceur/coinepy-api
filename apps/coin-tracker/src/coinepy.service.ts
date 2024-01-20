@@ -10,6 +10,8 @@ import { MailingService } from "./mailing/mailing.service";
 @Injectable()
 export class CoinepyService {
   private readonly logger = new Logger(CoinepyService.name);
+  private startRange = 0;
+  private endRange = 50;
 
   constructor(
     private readonly datasource: DataSource,
@@ -173,6 +175,8 @@ export class CoinepyService {
         .leftJoinAndSelect("pair.reserves", "reserve")
         .leftJoinAndSelect("reserve.prices", "price")
         .leftJoinAndSelect("reserve.tokens", "token")
+        .skip(this.startRange) // Skip pairs before the start of the range
+        .take(this.endRange - this.startRange) // Limit the number of pairs within the range
         .getMany();
 
       const delay = 1000; // 1 second
@@ -200,15 +204,14 @@ export class CoinepyService {
                     tokens[1].decimal
                   );
 
-                this.gatewayService.updateReserve(
+                await this.gatewayService.updateReserve(
                   reserve0,
                   reserve1,
                   pairToken.id,
                   pairToken.reserves[0].id
                 );
 
-
-                this.gatewayService.savePrice(
+                await this.gatewayService.savePrice(
                   token0Value,
                   pairToken.reserves[0].id
                 );
@@ -230,7 +233,24 @@ export class CoinepyService {
   }
 
   async checkGrowthNotifictaion() {
-    let tokensPOriceBytime = await this.getAllByTime(1);
+    const fiveHoursAgo = new Date();
+    fiveHoursAgo.setHours(fiveHoursAgo.getHours() - 1);
+
+    let tokensPOriceBytime = await this.gatewayRepository
+      .createQueryBuilder("pair")
+      .leftJoinAndSelect("pair.reserves", "reserve")
+      .leftJoinAndSelect(
+        "reserve.prices",
+        "price",
+        "price.date >= :fiveHoursAgo",
+        { fiveHoursAgo }
+      )
+      .leftJoinAndSelect("reserve.tokens", "token")
+      // .where("token.id IS NOT NULL AND price.id IS NOT NULL") // Add this condition for non-empty tokens and prices
+      .skip(this.startRange) // Skip pairs before the start of the range
+      .take(this.endRange - this.startRange) // Limit the number of pairs within the range
+      .getMany();
+
     let growth = 0;
     let growthTokens = "";
     let isGrowth = false;
@@ -248,10 +268,10 @@ export class CoinepyService {
                   pair.reserves[0].prices
                 );
 
-                this.logger.log(
-                  `${idx}: - ${pair.reserves[0].tokens[0].tokenName} growth is `,
-                  growth
-                );
+                // this.logger.log(
+                //   `${idx}: - ${pair.reserves[0].tokens[0].tokenName} growth is `,
+                //   growth
+                // );
                 if (growth >= 3) {
                   this.createWatchList({ pairId: pair.id });
                   isGrowth = true;
@@ -260,10 +280,10 @@ export class CoinepyService {
                     ` Growth for token ${pair.reserves[0].tokens[0].tokenName} /
           ${pair.reserves[0].tokens[1].tokenName} in the last 5 hours is ${growth} % <br></br> <br></br>`;
 
-                  this.logger.log(
-                    `Growth for token ${pair.reserves[0].tokens[0].tokenName} /
-            ${pair.reserves[0].tokens[1].tokenName} is ${growth} %`
-                  );
+                  //       this.logger.log(
+                  //         `Growth for token ${pair.reserves[0].tokens[0].tokenName} /
+                  // ${pair.reserves[0].tokens[1].tokenName} is ${growth} %`
+                  //       );
                 }
               } else this.logger.log("Error while retreiving price", pair);
       });
@@ -296,7 +316,7 @@ export class CoinepyService {
       .execute();
 
     if (result.affected === 0) {
-      this.logger.log('No WatchList records found')
+      this.logger.log("No WatchList records found");
       // throw new NotFoundException(`No WatchList records found`);
     }
 

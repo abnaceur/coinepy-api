@@ -40,6 +40,8 @@ let CoinepyService = CoinepyService_1 = class CoinepyService {
         this.mailingService = mailingService;
         this.gatewayService = gatewayService;
         this.logger = new common_1.Logger(CoinepyService_1.name);
+        this.startRange = 0;
+        this.endRange = 50;
     }
     getQueryRunner() {
         return this.datasource.createQueryRunner();
@@ -149,6 +151,8 @@ let CoinepyService = CoinepyService_1 = class CoinepyService {
                 .leftJoinAndSelect("pair.reserves", "reserve")
                 .leftJoinAndSelect("reserve.prices", "price")
                 .leftJoinAndSelect("reserve.tokens", "token")
+                .skip(this.startRange)
+                .take(this.endRange - this.startRange)
                 .getMany();
             const delay = 1000;
             const chunkSize = 20;
@@ -163,8 +167,8 @@ let CoinepyService = CoinepyService_1 = class CoinepyService {
                                 reserve0 = results.reserve0;
                                 reserve1 = results.reserve1;
                                 const token0Value = this.gatewayService.calculateWethBridgValues(reserve0, tokens[0].decimal, reserve1, tokens[1].decimal);
-                                this.gatewayService.updateReserve(reserve0, reserve1, pairToken.id, pairToken.reserves[0].id);
-                                this.gatewayService.savePrice(token0Value, pairToken.reserves[0].id);
+                                await this.gatewayService.updateReserve(reserve0, reserve1, pairToken.id, pairToken.reserves[0].id);
+                                await this.gatewayService.savePrice(token0Value, pairToken.reserves[0].id);
                             }
                         }
                     }
@@ -182,7 +186,16 @@ let CoinepyService = CoinepyService_1 = class CoinepyService {
         }
     }
     async checkGrowthNotifictaion() {
-        let tokensPOriceBytime = await this.getAllByTime(1);
+        const fiveHoursAgo = new Date();
+        fiveHoursAgo.setHours(fiveHoursAgo.getHours() - 1);
+        let tokensPOriceBytime = await this.gatewayRepository
+            .createQueryBuilder("pair")
+            .leftJoinAndSelect("pair.reserves", "reserve")
+            .leftJoinAndSelect("reserve.prices", "price", "price.date >= :fiveHoursAgo", { fiveHoursAgo })
+            .leftJoinAndSelect("reserve.tokens", "token")
+            .skip(this.startRange)
+            .take(this.endRange - this.startRange)
+            .getMany();
         let growth = 0;
         let growthTokens = "";
         let isGrowth = false;
@@ -194,7 +207,6 @@ let CoinepyService = CoinepyService_1 = class CoinepyService {
                             pair.reserves[0].tokens[1].tokenName)
                             if (pair.reserves.length > 0 && pair.reserves[0].prices) {
                                 growth = this.calculateGrowthPercentage(pair.reserves[0].prices);
-                                this.logger.log(`${idx}: - ${pair.reserves[0].tokens[0].tokenName} growth is `, growth);
                                 if (growth >= 3) {
                                     this.createWatchList({ pairId: pair.id });
                                     isGrowth = true;
@@ -202,8 +214,6 @@ let CoinepyService = CoinepyService_1 = class CoinepyService {
                                         growthTokens +
                                             ` Growth for token ${pair.reserves[0].tokens[0].tokenName} /
           ${pair.reserves[0].tokens[1].tokenName} in the last 5 hours is ${growth} % <br></br> <br></br>`;
-                                    this.logger.log(`Growth for token ${pair.reserves[0].tokens[0].tokenName} /
-            ${pair.reserves[0].tokens[1].tokenName} is ${growth} %`);
                                 }
                             }
                             else
@@ -235,7 +245,7 @@ let CoinepyService = CoinepyService_1 = class CoinepyService {
             .from(entities_1.WatchList)
             .execute();
         if (result.affected === 0) {
-            this.logger.log('No WatchList records found');
+            this.logger.log("No WatchList records found");
         }
         return result;
     }
@@ -538,6 +548,7 @@ let GatewayService = GatewayService_1 = class GatewayService {
                 value,
                 reserve: reserveId,
             };
+            this.logger.log("Save price ...");
             const newPrice = await this.priceRepository.save(prepareObject);
             await queryRunner.commitTransaction();
             return newPrice;
