@@ -168,6 +168,7 @@ export class CoinepyService {
 
   async calculatePrice() {
     try {
+      const batchSize = 20; // Adjust the batch size as needed
       const pairsList = await this.gatewayRepository
         .createQueryBuilder("pair")
         .leftJoinAndSelect("pair.reserves", "reserve")
@@ -175,8 +176,13 @@ export class CoinepyService {
         .leftJoinAndSelect("reserve.tokens", "token")
         .getMany();
 
-      const delay = 2000; // 1 second
-      const chunkSize = 20;
+      const totalPairs = pairsList.length;
+      const delay = 2000; // 2 seconds
+      const chunkSize = Math.min(batchSize, totalPairs); // Ensure chunk size is within total pairs
+
+      this.logger.log(
+        `Processing ${totalPairs} pairs in batches of ${chunkSize}...`
+      );
 
       await this.runWithDelay(pairsList, delay, chunkSize, async (chunk) => {
         const promises = chunk.map(async (pairToken) => {
@@ -207,6 +213,10 @@ export class CoinepyService {
                   pairToken.reserves[0].id
                 );
 
+                this.logger.log(
+                  "Price has been save for ",
+                  pairToken.reserves[0].id
+                );
 
                 this.gatewayService.savePrice(
                   token0Value,
@@ -296,7 +306,7 @@ export class CoinepyService {
       .execute();
 
     if (result.affected === 0) {
-      this.logger.log('No WatchList records found')
+      this.logger.log("No WatchList records found");
       // throw new NotFoundException(`No WatchList records found`);
     }
 
@@ -304,14 +314,14 @@ export class CoinepyService {
   }
 
   // @Cron("* * * * * *") // Run every second
-  @Cron("*/30 * * * *") // Run every minute
+  @Cron("*/10 * * * *") // Run every minute
   async handleCron() {
     this.logger.log(
       "Cron job is running... a new coin price calculation will be executed"
     );
-   
+
     await this.removeWatchList();
-   
+    
     // Call calculate price
     await this.calculatePrice();
 
