@@ -144,14 +144,17 @@ let CoinepyService = CoinepyService_1 = class CoinepyService {
     }
     async calculatePrice() {
         try {
+            const batchSize = 20;
             const pairsList = await this.gatewayRepository
                 .createQueryBuilder("pair")
                 .leftJoinAndSelect("pair.reserves", "reserve")
                 .leftJoinAndSelect("reserve.prices", "price")
                 .leftJoinAndSelect("reserve.tokens", "token")
                 .getMany();
+            const totalPairs = pairsList.length;
             const delay = 2000;
-            const chunkSize = 20;
+            const chunkSize = Math.min(batchSize, totalPairs);
+            this.logger.log(`Processing ${totalPairs} pairs in batches of ${chunkSize}...`);
             await this.runWithDelay(pairsList, delay, chunkSize, async (chunk) => {
                 const promises = chunk.map(async (pairToken) => {
                     try {
@@ -164,6 +167,7 @@ let CoinepyService = CoinepyService_1 = class CoinepyService {
                                 reserve1 = results.reserve1;
                                 const token0Value = this.gatewayService.calculateWethBridgValues(reserve0, tokens[0].decimal, reserve1, tokens[1].decimal);
                                 this.gatewayService.updateReserve(reserve0, reserve1, pairToken.id, pairToken.reserves[0].id);
+                                this.logger.log("Price has been save for ", pairToken.reserves[0].id);
                                 this.gatewayService.savePrice(token0Value, pairToken.reserves[0].id);
                             }
                         }
@@ -235,7 +239,7 @@ let CoinepyService = CoinepyService_1 = class CoinepyService {
             .from(entities_1.WatchList)
             .execute();
         if (result.affected === 0) {
-            this.logger.log('No WatchList records found');
+            this.logger.log("No WatchList records found");
         }
         return result;
     }
@@ -248,7 +252,7 @@ let CoinepyService = CoinepyService_1 = class CoinepyService {
     }
 };
 __decorate([
-    (0, schedule_1.Cron)("*/30 * * * *"),
+    (0, schedule_1.Cron)("*/10 * * * *"),
     __metadata("design:type", Function),
     __metadata("design:paramtypes", []),
     __metadata("design:returntype", Promise)
@@ -416,7 +420,7 @@ GatewayModule = __decorate([
                 host: "localhost",
                 port: 3306,
                 username: "abn",
-                password: "REPLACE_LOCALLY",
+                password: "root",
                 database: "coinepy",
                 entities: [entities_1.WatchList, entities_1.Pair, entities_1.Price, entities_1.Reserve, entities_1.Token, entities_1.Investment, entities_1.Account],
                 synchronize: true,
