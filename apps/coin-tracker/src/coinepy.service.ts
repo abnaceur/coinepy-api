@@ -328,7 +328,7 @@ export class CoinepyService {
     this.logger.log(
       "Cron job is running... a new coin price calculation will be executed"
     );
-
+   
     await this.removeWatchList();
 
     // Call calculate price
