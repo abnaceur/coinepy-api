@@ -11,7 +11,7 @@ import { MailingService } from "./mailing/mailing.service";
 export class CoinepyService {
   private readonly logger = new Logger(CoinepyService.name);
   private startRange = 0;
-  private endRange = 350;
+  private endRange = 10;
 
   constructor(
     private readonly datasource: DataSource,
@@ -281,10 +281,10 @@ export class CoinepyService {
                   pair.reserves[0].prices
                 );
 
-                this.logger.log(
-                  `${idx}: - ${pair.reserves[0].tokens[0].tokenName} growth is `,
-                  growth
-                );
+                // this.logger.log(
+                //   `${idx}: - ${pair.reserves[0].tokens[0].tokenName} growth is `,
+                //   growth
+                // );
                 if (growth >= 3) {
                   this.createWatchList({ pairId: pair.id });
                   isGrowth = true;
@@ -337,7 +337,7 @@ export class CoinepyService {
   }
 
   // @Cron("* * * * * *") // Run every second
-  @Cron("*/20 * * * *") // Run every minute
+  @Cron("*/1 * * * *") // Run every minute
   async handleCron() {
     this.logger.log(
       "Cron job is running... a new coin price calculation will be executed"
