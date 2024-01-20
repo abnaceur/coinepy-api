@@ -169,75 +169,84 @@ export class CoinepyService {
   async calculatePrice() {
     try {
       const batchSize = 20; // Adjust the batch size as needed
+      const startRange = 0;
+      const endRange = 100;
+  
       const pairsList = await this.gatewayRepository
         .createQueryBuilder("pair")
         .leftJoinAndSelect("pair.reserves", "reserve")
         .leftJoinAndSelect("reserve.prices", "price")
         .leftJoinAndSelect("reserve.tokens", "token")
+        .skip(startRange) // Skip pairs before the start of the range
+        .take(endRange - startRange) // Limit the number of pairs within the range
         .getMany();
-
+  
       const totalPairs = pairsList.length;
       const delay = 2000; // 2 seconds
-      const chunkSize = Math.min(batchSize, totalPairs); // Ensure chunk size is within total pairs
-
-      this.logger.log(
-        `Processing ${totalPairs} pairs in batches of ${chunkSize}...`
-      );
-
-      await this.runWithDelay(pairsList, delay, chunkSize, async (chunk) => {
-        const promises = chunk.map(async (pairToken) => {
-          try {
-            let reserve0,
-              reserve1 = null;
-
-            let results = await this.gatewayService.getPairReserves(pairToken);
-
-            if (results && pairToken.reserves[0]) {
-              const tokens = pairToken.reserves[0].tokens;
-              if (tokens[1] && tokens[0]) {
-                reserve0 = results.reserve0;
-                reserve1 = results.reserve1;
-
-                const token0Value =
-                  this.gatewayService.calculateWethBridgValues(
+  
+      for (let i = 0; i <= totalPairs - batchSize; i += batchSize) {
+        const chunk = pairsList.slice(i, i + batchSize);
+        const chunkSize = chunk.length;
+  
+        this.logger.log(
+          `Processing pairs ${i + startRange} to ${i + chunkSize - 1 + startRange} in batches of ${chunkSize}...`
+        );
+  
+        await this.runWithDelay(chunk, delay, chunkSize, async (batch) => {
+          const promises = batch.map(async (pairToken) => {
+            try {
+              let reserve0, reserve1 = null;
+  
+              let results = await this.gatewayService.getPairReserves(pairToken);
+  
+              if (results && pairToken.reserves[0]) {
+                const tokens = pairToken.reserves[0].tokens;
+                if (tokens[1] && tokens[0]) {
+                  reserve0 = results.reserve0;
+                  reserve1 = results.reserve1;
+  
+                  const token0Value =
+                    this.gatewayService.calculateWethBridgValues(
+                      reserve0,
+                      tokens[0].decimal,
+                      reserve1,
+                      tokens[1].decimal
+                    );
+  
+                  this.gatewayService.updateReserve(
                     reserve0,
-                    tokens[0].decimal,
                     reserve1,
-                    tokens[1].decimal
+                    pairToken.id,
+                    pairToken.reserves[0].id
                   );
-
-                this.gatewayService.updateReserve(
-                  reserve0,
-                  reserve1,
-                  pairToken.id,
-                  pairToken.reserves[0].id
-                );
-
-                this.logger.log(
-                  "Price has been save for ",
-                  pairToken.reserves[0].id
-                );
-
-                this.gatewayService.savePrice(
-                  token0Value,
-                  pairToken.reserves[0].id
-                );
+  
+                  this.logger.log(
+                    "Price has been saved for ",
+                    pairToken.reserves[0].id
+                  );
+  
+                  this.gatewayService.savePrice(
+                    token0Value,
+                    pairToken.reserves[0].id
+                  );
+                }
               }
+            } catch (error) {
+              console.error("Error processing pair:", error);
             }
-          } catch (error) {
-            console.error("Error processing pair:", error);
-          }
+          });
+  
+          await Promise.all(promises);
         });
-
-        await Promise.all(promises);
-      });
-
+      }
+  
       return { code: 200, msg: "Price has been updated" };
     } catch (e) {
       console.error("Error calculating price:", e);
       return { code: 500, msg: "Internal server error" };
     }
   }
+  
 
   async checkGrowthNotifictaion() {
     let tokensPOriceBytime = await this.getAllByTime(1);
@@ -321,7 +330,7 @@ export class CoinepyService {
     );
    
     await this.removeWatchList();
-    
+
     // Call calculate price
     await this.calculatePrice();
 
