@@ -104,10 +104,10 @@ export class GatewayService {
 
       // commit the transaction
       await queryRunner.commitTransaction();
-
+      this.logger.log("Price value saved")
       return newPrice; // Returning the result of the save operation
     } catch (e) {
-      this.logger.log("An error occured", e)
+      this.logger.log("An error occured savePrice ", e)
     } finally {
       // Ensure that the queryRunner is always released
       await queryRunner.release();

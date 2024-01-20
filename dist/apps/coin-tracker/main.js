@@ -41,7 +41,7 @@ let CoinepyService = CoinepyService_1 = class CoinepyService {
         this.gatewayService = gatewayService;
         this.logger = new common_1.Logger(CoinepyService_1.name);
         this.startRange = 0;
-        this.endRange = 350;
+        this.endRange = 10;
     }
     getQueryRunner() {
         return this.datasource.createQueryRunner();
@@ -212,7 +212,6 @@ let CoinepyService = CoinepyService_1 = class CoinepyService {
                             pair.reserves[0].tokens[1].tokenName)
                             if (pair.reserves.length > 0 && pair.reserves[0].prices) {
                                 growth = this.calculateGrowthPercentage(pair.reserves[0].prices);
-                                this.logger.log(`${idx}: - ${pair.reserves[0].tokens[0].tokenName} growth is `, growth);
                                 if (growth >= 3) {
                                     this.createWatchList({ pairId: pair.id });
                                     isGrowth = true;
@@ -266,7 +265,7 @@ let CoinepyService = CoinepyService_1 = class CoinepyService {
     }
 };
 __decorate([
-    (0, schedule_1.Cron)("*/20 * * * *"),
+    (0, schedule_1.Cron)("*/1 * * * *"),
     __metadata("design:type", Function),
     __metadata("design:paramtypes", []),
     __metadata("design:returntype", Promise)
@@ -553,10 +552,11 @@ let GatewayService = GatewayService_1 = class GatewayService {
             const priceRepository = queryRunner.manager.getRepository(entities_1.Price);
             const newPrice = await priceRepository.save(prepareObject);
             await queryRunner.commitTransaction();
+            this.logger.log("Price value saved");
             return newPrice;
         }
         catch (e) {
-            this.logger.log("An error occured", e);
+            this.logger.log("An error occured savePrice ", e);
         }
         finally {
             await queryRunner.release();
