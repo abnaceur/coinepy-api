@@ -40,6 +40,8 @@ let CoinepyService = CoinepyService_1 = class CoinepyService {
         this.mailingService = mailingService;
         this.gatewayService = gatewayService;
         this.logger = new common_1.Logger(CoinepyService_1.name);
+        this.startRange = 0;
+        this.endRange = 350;
     }
     getQueryRunner() {
         return this.datasource.createQueryRunner();
@@ -79,7 +81,6 @@ let CoinepyService = CoinepyService_1 = class CoinepyService {
         const finalPrice = parseFloat(prices[prices.length - 1].value);
         let percentageChange = ((finalPrice - initialPrice) / initialPrice) * 100;
         let formattedPercentageChange = percentageChange.toFixed(4);
-        console.log("formattedPercentageChange :", formattedPercentageChange);
         return parseFloat(formattedPercentageChange);
     }
     async getAllByTimeAndToken(hour, token) {
@@ -145,22 +146,19 @@ let CoinepyService = CoinepyService_1 = class CoinepyService {
     async calculatePrice() {
         try {
             const batchSize = 20;
-            const startRange = 0;
-            const endRange = 100;
             const pairsList = await this.gatewayRepository
                 .createQueryBuilder("pair")
                 .leftJoinAndSelect("pair.reserves", "reserve")
                 .leftJoinAndSelect("reserve.prices", "price")
                 .leftJoinAndSelect("reserve.tokens", "token")
-                .skip(startRange)
-                .take(endRange - startRange)
+                .skip(this.startRange)
+                .take(this.endRange - this.startRange)
                 .getMany();
             const totalPairs = pairsList.length;
             const delay = 2000;
             for (let i = 0; i <= totalPairs - batchSize; i += batchSize) {
                 const chunk = pairsList.slice(i, i + batchSize);
                 const chunkSize = chunk.length;
-                this.logger.log(`Processing pairs ${i + startRange} to ${i + chunkSize - 1 + startRange} in batches of ${chunkSize}...`);
                 await this.runWithDelay(chunk, delay, chunkSize, async (batch) => {
                     const promises = batch.map(async (pairToken) => {
                         try {
@@ -193,7 +191,16 @@ let CoinepyService = CoinepyService_1 = class CoinepyService {
         }
     }
     async checkGrowthNotifictaion() {
-        let tokensPOriceBytime = await this.getAllByTime(1);
+        const fiveHoursAgo = new Date();
+        fiveHoursAgo.setHours(fiveHoursAgo.getHours() - 1);
+        let tokensPOriceBytime = await this.gatewayRepository
+            .createQueryBuilder("pair")
+            .leftJoinAndSelect("pair.reserves", "reserve")
+            .leftJoinAndSelect("reserve.prices", "price", "price.date >= :fiveHoursAgo", { fiveHoursAgo })
+            .leftJoinAndSelect("reserve.tokens", "token")
+            .skip(this.startRange)
+            .take(this.endRange - this.startRange)
+            .getMany();
         let growth = 0;
         let growthTokens = "";
         let isGrowth = false;
@@ -259,7 +266,7 @@ let CoinepyService = CoinepyService_1 = class CoinepyService {
     }
 };
 __decorate([
-    (0, schedule_1.Cron)("*/1 * * * *"),
+    (0, schedule_1.Cron)("*/20 * * * *"),
     __metadata("design:type", Function),
     __metadata("design:paramtypes", []),
     __metadata("design:returntype", Promise)
