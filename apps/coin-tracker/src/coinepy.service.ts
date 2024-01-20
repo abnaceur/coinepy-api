@@ -196,6 +196,7 @@ export class CoinepyService {
                 reserve0 = results.reserve0;
                 reserve1 = results.reserve1;
 
+                this.logger.log("Calculate value ...");
                 const token0Value =
                   this.gatewayService.calculateWethBridgValues(
                     reserve0,
@@ -204,6 +205,7 @@ export class CoinepyService {
                     tokens[1].decimal
                   );
 
+                this.logger.log("Update reserve ...");
                 await this.gatewayService.updateReserve(
                   reserve0,
                   reserve1,
@@ -211,6 +213,7 @@ export class CoinepyService {
                   pairToken.reserves[0].id
                 );
 
+                this.logger.log("Save price ...");
                 await this.gatewayService.savePrice(
                   token0Value,
                   pairToken.reserves[0].id
@@ -256,6 +259,7 @@ export class CoinepyService {
     let isGrowth = false;
 
     if (tokensPOriceBytime.length > 0) {
+      await this.removeWatchList();
       tokensPOriceBytime.forEach(async (pair, idx) => {
         if (pair.reserves[0])
           if (pair.reserves[0].tokens[0] && pair.reserves[0].tokens[1])
@@ -329,12 +333,6 @@ export class CoinepyService {
     this.logger.log(
       "Cron job is running... a new coin price calculation will be executed"
     );
-    try {
-      this.removeWatchList();
-    } catch (e) {
-      this.logger.log("Error ", e);
-    }
-
     // Call calculate price
     await this.calculatePrice();
 

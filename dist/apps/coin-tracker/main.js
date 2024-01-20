@@ -166,8 +166,11 @@ let CoinepyService = CoinepyService_1 = class CoinepyService {
                             if (tokens[1] && tokens[0]) {
                                 reserve0 = results.reserve0;
                                 reserve1 = results.reserve1;
+                                this.logger.log("Calculate value ...");
                                 const token0Value = this.gatewayService.calculateWethBridgValues(reserve0, tokens[0].decimal, reserve1, tokens[1].decimal);
+                                this.logger.log("Update reserve ...");
                                 await this.gatewayService.updateReserve(reserve0, reserve1, pairToken.id, pairToken.reserves[0].id);
+                                this.logger.log("Save price ...");
                                 await this.gatewayService.savePrice(token0Value, pairToken.reserves[0].id);
                             }
                         }
@@ -200,6 +203,7 @@ let CoinepyService = CoinepyService_1 = class CoinepyService {
         let growthTokens = "";
         let isGrowth = false;
         if (tokensPOriceBytime.length > 0) {
+            await this.removeWatchList();
             tokensPOriceBytime.forEach(async (pair, idx) => {
                 if (pair.reserves[0])
                     if (pair.reserves[0].tokens[0] && pair.reserves[0].tokens[1])
@@ -251,12 +255,6 @@ let CoinepyService = CoinepyService_1 = class CoinepyService {
     }
     async handleCron() {
         this.logger.log("Cron job is running... a new coin price calculation will be executed");
-        try {
-            this.removeWatchList();
-        }
-        catch (e) {
-            this.logger.log("Error ", e);
-        }
         await this.calculatePrice();
         await this.checkGrowthNotifictaion();
         this.logger.log("Cron job finished task... a new coin price calculation has been executed");
@@ -548,7 +546,6 @@ let GatewayService = GatewayService_1 = class GatewayService {
                 value,
                 reserve: reserveId,
             };
-            this.logger.log("Save price ...");
             const newPrice = await this.priceRepository.save(prepareObject);
             await queryRunner.commitTransaction();
             return newPrice;

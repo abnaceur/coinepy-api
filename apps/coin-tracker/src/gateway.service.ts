@@ -101,7 +101,6 @@ export class GatewayService {
 
       // Assuming Pair is the correct entity for your case
       // const priceRepository = queryRunner.manager.getRepository(Price);
-      this.logger.log("Save price ...");
       const newPrice = await this.priceRepository.save(prepareObject);
 
       // commit the transaction
