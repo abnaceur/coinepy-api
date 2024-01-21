@@ -2,7 +2,7 @@ import { Injectable, Inject, Logger, NotFoundException } from "@nestjs/common";
 import { InjectRepository } from "@nestjs/typeorm";
 import { GatewayRepository } from "./gateway.repository";
 import { Pair, Price, Reserve, Token, WatchList } from "@app/common/entities";
-import { DataSource } from "typeorm";
+import { DataSource, Repository } from "typeorm";
 import { GatewayService } from "./gateway.service";
 import { Cron } from "@nestjs/schedule";
 import { MailingService } from "./mailing/mailing.service";
@@ -11,12 +11,14 @@ import { MailingService } from "./mailing/mailing.service";
 export class CoinepyService {
   private readonly logger = new Logger(CoinepyService.name);
   private startRange = 0;
-  private endRange = 50;
+  private endRange = 350;
 
   constructor(
     private readonly datasource: DataSource,
     @InjectRepository(Pair)
     private readonly gatewayRepository: GatewayRepository,
+    @InjectRepository(WatchList)
+    private readonly watchlistRepository: Repository<WatchList>,
     private readonly mailingService: MailingService,
     private readonly gatewayService: GatewayService
   ) {}
@@ -47,26 +49,31 @@ export class CoinepyService {
 
   async createWatchList(createWatchListDto: any): Promise<any> {
     const { pairId } = createWatchListDto;
-    const queryRunner = this.getQueryRunner();
+    // const queryRunner = this.getQueryRunner();
 
-    // Assuming Pair entity has an id property
-    const pairExists = await this.gatewayRepository
-      .createQueryBuilder("pair")
-      .where("pair.id = :pairId", { pairId })
-      .getOneOrFail();
+    try {
+      // Assuming Pair entity has an id property
+      const pairExists = await this.gatewayRepository
+        .createQueryBuilder("pair")
+        .where("pair.id = :pairId", { pairId })
+        .getOneOrFail();
 
-    if (!pairExists) {
-      throw new NotFoundException(`Pair with id ${pairId} not found`);
+      if (!pairExists) {
+        throw new NotFoundException(`Pair with id ${pairId} not found`);
+      }
+
+      const watchList = {
+        pair: pairExists,
+        // date: date, // Make sure to assign the date property
+      };
+
+      // const rerveRepository = queryRunner.manager.getRepository(WatchList);
+
+      this.watchlistRepository.save(watchList);
+      return true;
+    } catch (e) {
+      this.logger.log("An error occured createWatchList ", e);
     }
-
-    const watchList = {
-      pair: pairExists,
-      // date: date, // Make sure to assign the date property
-    };
-
-    const rerveRepository = queryRunner.manager.getRepository(WatchList);
-
-    return rerveRepository.save(watchList);
   }
 
   calculateGrowthPercentage(prices) {
@@ -276,6 +283,7 @@ export class CoinepyService {
                 //   `${idx}: - ${pair.reserves[0].tokens[0].tokenName} growth is `,
                 //   growth
                 // );
+                
                 if (growth >= 3) {
                   this.createWatchList({ pairId: pair.id });
                   isGrowth = true;
