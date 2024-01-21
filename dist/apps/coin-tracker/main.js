@@ -22,7 +22,7 @@ var __param = (this && this.__param) || function (paramIndex, decorator) {
     return function (target, key) { decorator(target, key, paramIndex); }
 };
 var CoinepyService_1;
-var _a, _b, _c, _d;
+var _a, _b, _c, _d, _e;
 Object.defineProperty(exports, "__esModule", ({ value: true }));
 exports.CoinepyService = void 0;
 const common_1 = __webpack_require__(/*! @nestjs/common */ "@nestjs/common");
@@ -34,14 +34,15 @@ const gateway_service_1 = __webpack_require__(/*! ./gateway.service */ "./apps/c
 const schedule_1 = __webpack_require__(/*! @nestjs/schedule */ "@nestjs/schedule");
 const mailing_service_1 = __webpack_require__(/*! ./mailing/mailing.service */ "./apps/coin-tracker/src/mailing/mailing.service.ts");
 let CoinepyService = CoinepyService_1 = class CoinepyService {
-    constructor(datasource, gatewayRepository, mailingService, gatewayService) {
+    constructor(datasource, gatewayRepository, watchlistRepository, mailingService, gatewayService) {
         this.datasource = datasource;
         this.gatewayRepository = gatewayRepository;
+        this.watchlistRepository = watchlistRepository;
         this.mailingService = mailingService;
         this.gatewayService = gatewayService;
         this.logger = new common_1.Logger(CoinepyService_1.name);
         this.startRange = 0;
-        this.endRange = 50;
+        this.endRange = 350;
     }
     getQueryRunner() {
         return this.datasource.createQueryRunner();
@@ -59,19 +60,23 @@ let CoinepyService = CoinepyService_1 = class CoinepyService {
     }
     async createWatchList(createWatchListDto) {
         const { pairId } = createWatchListDto;
-        const queryRunner = this.getQueryRunner();
-        const pairExists = await this.gatewayRepository
-            .createQueryBuilder("pair")
-            .where("pair.id = :pairId", { pairId })
-            .getOneOrFail();
-        if (!pairExists) {
-            throw new common_1.NotFoundException(`Pair with id ${pairId} not found`);
+        try {
+            const pairExists = await this.gatewayRepository
+                .createQueryBuilder("pair")
+                .where("pair.id = :pairId", { pairId })
+                .getOneOrFail();
+            if (!pairExists) {
+                throw new common_1.NotFoundException(`Pair with id ${pairId} not found`);
+            }
+            const watchList = {
+                pair: pairExists,
+            };
+            this.watchlistRepository.save(watchList);
+            return true;
         }
-        const watchList = {
-            pair: pairExists,
-        };
-        const rerveRepository = queryRunner.manager.getRepository(entities_1.WatchList);
-        return rerveRepository.save(watchList);
+        catch (e) {
+            this.logger.log("An error occured createWatchList ", e);
+        }
     }
     calculateGrowthPercentage(prices) {
         if (prices.length < 2) {
@@ -269,7 +274,8 @@ __decorate([
 CoinepyService = CoinepyService_1 = __decorate([
     (0, common_1.Injectable)(),
     __param(1, (0, typeorm_1.InjectRepository)(entities_1.Pair)),
-    __metadata("design:paramtypes", [typeof (_a = typeof typeorm_2.DataSource !== "undefined" && typeorm_2.DataSource) === "function" ? _a : Object, typeof (_b = typeof gateway_repository_1.GatewayRepository !== "undefined" && gateway_repository_1.GatewayRepository) === "function" ? _b : Object, typeof (_c = typeof mailing_service_1.MailingService !== "undefined" && mailing_service_1.MailingService) === "function" ? _c : Object, typeof (_d = typeof gateway_service_1.GatewayService !== "undefined" && gateway_service_1.GatewayService) === "function" ? _d : Object])
+    __param(2, (0, typeorm_1.InjectRepository)(entities_1.WatchList)),
+    __metadata("design:paramtypes", [typeof (_a = typeof typeorm_2.DataSource !== "undefined" && typeorm_2.DataSource) === "function" ? _a : Object, typeof (_b = typeof gateway_repository_1.GatewayRepository !== "undefined" && gateway_repository_1.GatewayRepository) === "function" ? _b : Object, typeof (_c = typeof typeorm_2.Repository !== "undefined" && typeorm_2.Repository) === "function" ? _c : Object, typeof (_d = typeof mailing_service_1.MailingService !== "undefined" && mailing_service_1.MailingService) === "function" ? _d : Object, typeof (_e = typeof gateway_service_1.GatewayService !== "undefined" && gateway_service_1.GatewayService) === "function" ? _e : Object])
 ], CoinepyService);
 exports.CoinepyService = CoinepyService;
 
@@ -434,7 +440,7 @@ GatewayModule = __decorate([
                 entities: [entities_1.WatchList, entities_1.Pair, entities_1.Price, entities_1.Reserve, entities_1.Token, entities_1.Investment, entities_1.Account],
                 synchronize: true,
             }),
-            typeorm_1.TypeOrmModule.forFeature([entities_1.Pair, entities_1.Price, entities_1.Reserve, entities_1.Token, entities_1.Account]),
+            typeorm_1.TypeOrmModule.forFeature([entities_1.WatchList, entities_1.Pair, entities_1.Price, entities_1.Reserve, entities_1.Token, entities_1.Account]),
             mailing_module_1.MailingModule,
         ],
         controllers: [gateway_controller_1.GatewayController],
