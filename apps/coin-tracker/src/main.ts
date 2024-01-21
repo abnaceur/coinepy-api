@@ -17,7 +17,7 @@ async function bootstrap() {
   app.useGlobalPipes(new ValidationPipe());
 
   const configService = app.get(ConfigService);
-  await app.listen(3333);
+  await app.listen(3332);
   Logger.log("Coin Tracker is running on port ", configService.get('PORT'));
 }
 
