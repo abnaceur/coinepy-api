@@ -28,7 +28,7 @@ import { MailingService } from "./mailing/mailing.service";
       host: "localhost",
       port: 3306,
       username: "abn",
-      password: "REPLACE_LOCALLY",
+      password: "root",
       database: "coinepy",
       entities: [WatchList, Pair, Price, Reserve, Token, Investment, Account],
       synchronize: true,

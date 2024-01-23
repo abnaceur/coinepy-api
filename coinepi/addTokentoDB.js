@@ -2,10 +2,12 @@ const axios = require('axios');
 const fs = require('fs');
 
 // Specify the URL where you want to post the data
-const apiUrl = 'http://localhost:2323/api/v1/coinepy/add';
+// const apiUrl = 'http://localhost:2323/api/v1/coinepy/add';
+const apiUrl = 'https://gateway.coinypie.com/api/v1/coinepy/add';
+
 
 // Read data from the JSON file
-const jsonData = fs.readFileSync('./tokenList/tokenList2001--3000.json', 'utf-8');
+const jsonData = fs.readFileSync('./tokenList/tokenList15000--1000.json', 'utf-8');
 
 try { 
   // Parse JSON data from the file

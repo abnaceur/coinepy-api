@@ -81,7 +81,8 @@ export class GatewayController {
     @Param("page") page: number,
     @Param("pageSize") pageSize: number
   ) {
-    return this.gatewayService.getwatchListPairs(page, pageSize);
+    // return this.gatewayService.getwatchListPairs(page, pageSize);
+    return this.coinepyService.getwatchListPairsList();
   }
 
   @Get("watchlist/byid/:watchListId")

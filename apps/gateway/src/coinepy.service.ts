@@ -49,8 +49,8 @@ export class CoinepyService {
       .where("price.id IS NOT NULL")
       .andWhere("reserve.id IS NOT NULL")
       .andWhere("token.id IS NOT NULL")
-      .skip((page - 1) * pageSize)
-      .take(pageSize)
+      // .skip((page - 1) * pageSize)
+      // .take(pageSize)
       .getManyAndCount();
 
     if (page === 0) {
@@ -279,6 +279,34 @@ export class CoinepyService {
       if (isGrowth) this.mailingService.sendEmail(msgEmail);
       this.logger.log("Sending email ended...");
     }
+  }
+
+  async getwatchListPairsList() {
+    const tokensPOriceBytime = await this.getAllByTime(1);
+    // const totalPages = Math.ceil(total / pageSize);
+    let growth = 0;
+
+    if (tokensPOriceBytime.pairs?.length > 0) {
+      tokensPOriceBytime.pairs.forEach(async (pair) => {
+        if (pair.reserves[0])
+          if (pair.reserves[0].tokens[0] && pair.reserves[0].tokens[1])
+            if (
+              pair.reserves[0].tokens[0].tokenName &&
+              pair.reserves[0].tokens[1].tokenName
+            )
+              if (pair.reserves.length > 0 && pair.reserves[0].prices) {
+                growth = this.calculateGrowthPercentage(
+                  pair.reserves[0].prices
+                );
+                pair.reserves[0].growth = growth;
+              } else this.logger.log("Error while retreiving price", pair);
+      });
+
+      let results = tokensPOriceBytime.pairs.filter(
+        (pair) => pair.reserves[0].growth > 0
+      );
+      return { pairs: results };
+    } else return { pairs: [] };
   }
 
   async getInvest() {

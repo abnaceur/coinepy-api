@@ -28,6 +28,8 @@ export class GatewayService {
     @Inject("ethEndpoint") private ethEndpoint: string,
     @InjectRepository(Reserve)
     private readonly reserveRepository: Repository<Reserve>,
+    @InjectRepository(Token)
+    private readonly tokenRepository: Repository<Token>,
     @InjectRepository(Account)
     private readonly accountRepository: Repository<Account>
   ) {
@@ -141,9 +143,9 @@ export class GatewayService {
 
   // Save price
   async savePrice(value, reserveId) {
-    const queryRunner = this.getQueryRunner();
+    // const queryRunner = this.getQueryRunner();
     try {
-      await queryRunner.startTransaction();
+      // await queryRunner.startTransaction();
 
       const prepareObject: any = {
         value,
@@ -151,17 +153,18 @@ export class GatewayService {
       };
 
       // Assuming Pair is the correct entity for your case
-      const priceRepository = queryRunner.manager.getRepository(Price);
+      // const priceRepository = queryRunner.manager.getRepository(Price);
 
-      const newPrice = await priceRepository.save(prepareObject);
+      const newPrice = await this.gatewayRepository.save(prepareObject);
 
       // commit the transaction
-      await queryRunner.commitTransaction();
+      // await queryRunner.commitTransaction();
 
       return newPrice; // Returning the result of the save operation
-    } finally {
+    } catch (e) {
+      this.logger.log("Errpr while saving pair ", e);
       // Ensure that the queryRunner is always released
-      await queryRunner.release();
+      // await queryRunner.release();
     }
   }
 
@@ -178,11 +181,11 @@ export class GatewayService {
     reserveId: Number,
     tokenName: string
   ) {
-    const queryRunner = this.getQueryRunner();
+    // const queryRunner = this.getQueryRunner();
     try {
       if (!decimal || !tokenName || !reserveId) return;
       if (decimal == undefined) return;
-      await queryRunner.startTransaction();
+      // await queryRunner.startTransaction();
 
       const prepareObject: any = {
         tokenSymbol,
@@ -193,26 +196,23 @@ export class GatewayService {
       };
 
       // Assuming Pair is the correct entity for your case
-      const tokenRepository = queryRunner.manager.getRepository(Token);
+      // const tokenRepository = queryRunner.manager.getRepository(Token);
 
-      const newToken = await tokenRepository.save(prepareObject);
+      const newToken = await this.tokenRepository.save(prepareObject);
 
       // commit the transaction
-      await queryRunner.commitTransaction();
+      // await queryRunner.commitTransaction();
 
       return newToken; // Returning the result of the save operation
     } catch (e) {
       this.logger.log("Errpr addTokens", e);
-    } finally {
-      // Ensure that the queryRunner is always released
-      await queryRunner.release();
     }
   }
 
   async addNEwPair(request: PairTokenDTO) {
-    const queryRunner = this.getQueryRunner();
+    // const queryRunner = this.getQueryRunner();
     try {
-      await queryRunner.startTransaction();
+      // await queryRunner.startTransaction();
 
       const prepareObject: any = {
         pairAddress: request.pairAddress,
@@ -223,25 +223,26 @@ export class GatewayService {
       };
 
       // Assuming Pair is the correct entity for your case
-      const pairRepository = queryRunner.manager.getRepository(Pair);
+      // const pairRepository = queryRunner.manager.getRepository(Pair);
 
-      const newPair = await pairRepository.save(prepareObject);
+      const newPair = await this.gatewayRepository.save(prepareObject);
 
       // commit the transaction
-      await queryRunner.commitTransaction();
+      // await queryRunner.commitTransaction();
 
       return newPair; // Returning the result of the save operation
-    } finally {
+    } catch (e) {
+      this.logger.log("Error while  saving new pair ", e);
       // Ensure that the queryRunner is always released
-      await queryRunner.release();
+      // await queryRunner.release();
     }
   }
 
   // saveReserve;
   async saveReserve(reserve0: Number, reserve1: Number, pairId: Number) {
-    const queryRunner = this.getQueryRunner();
+    // const queryRunner = this.getQueryRunner();
     try {
-      await queryRunner.startTransaction();
+      // await queryRunner.startTransaction();
 
       const prepareObject: any = {
         reserve0,
@@ -250,16 +251,17 @@ export class GatewayService {
       };
 
       // Assuming Pair is the correct entity for your case
-      const rerveRepository = queryRunner.manager.getRepository(Reserve);
+      // const rerveRepository = queryRunner.manager.getRepository(Reserve);
 
-      const newReserve = await rerveRepository.save(prepareObject);
+      const newReserve = await this.reserveRepository.save(prepareObject);
 
       // commit the transaction
-      await queryRunner.commitTransaction();
+      // await queryRunner.commitTransaction();
       return newReserve; // Returning the result of the save operation
-    } finally {
+    } catch (e) {
+      this.logger.log("Error while saving reserve", e);
       // Ensure that the queryRunner is always released
-      await queryRunner.release();
+      // await queryRunner.release();
     }
   }
 
@@ -272,7 +274,7 @@ export class GatewayService {
   ) {
     const queryRunner = this.getQueryRunner();
     try {
-      await queryRunner.startTransaction();
+      // await queryRunner.startTransaction();
 
       // Assuming Pair is the correct entity for your case
       let existingReserve = await this.reserveRepository.findOne({
@@ -287,13 +289,10 @@ export class GatewayService {
       const newReserve = await this.reserveRepository.save(existingReserve);
 
       // commit the transaction
-      await queryRunner.commitTransaction();
+      // await queryRunner.commitTransaction();
       return existingReserve[0]; // Returning the result of the save operation
     } catch (e) {
-      throw e;
-    } finally {
-      // Ensure that the queryRunner is always released
-      await queryRunner.release();
+      this.logger.log("Error updaeting reserve ", e);
     }
   }
 
@@ -425,9 +424,9 @@ export class GatewayService {
 
   async createAccount(createWatchListDto: any): Promise<any> {
     const { walletAddress } = createWatchListDto;
-    const queryRunner = this.getQueryRunner();
+    // const queryRunner = this.getQueryRunner();
     try {
-      await queryRunner.startTransaction();
+      // await queryRunner.startTransaction();
 
       // Assuming Pair is the correct entity for your case
       let existingAccount = await this.accountRepository.findOne({
@@ -439,13 +438,10 @@ export class GatewayService {
       const newReserve = await this.accountRepository.save({ walletAddress });
 
       // commit the transaction
-      await queryRunner.commitTransaction();
+      // await queryRunner.commitTransaction();
       return newReserve; // Returning the result of the save operation
     } catch (e) {
       throw e;
-    } finally {
-      // Ensure that the queryRunner is always released
-      await queryRunner.release();
     }
   }
 
