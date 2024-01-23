@@ -10,8 +10,13 @@ import { MailingService } from "./mailing/mailing.service";
 @Injectable()
 export class CoinepyService {
   private readonly logger = new Logger(CoinepyService.name);
+<<<<<<< HEAD
+  private startRange = 351;
+  private endRange = 720;
+=======
   private startRange = 0;
   private endRange = 350;
+>>>>>>> 404549208d0dc7c8208c5a61dbc67fd7bfad9cf6
 
   constructor(
     private readonly datasource: DataSource,
@@ -336,7 +341,7 @@ export class CoinepyService {
   }
 
   // @Cron("* * * * * *") // Run every second
-  @Cron("*/1 * * * *") // Run every minute
+  @Cron("*/10 * * * *") // Run every minute
   async handleCron() {
     this.logger.log(
       "Cron job is running... a new coin price calculation will be executed"
