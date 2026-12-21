@@ -1,94 +1,45 @@
+# Coinepy
+
+A watchlist that turns cryptocurrency price changes into live updates and email alerts.
+
 <p align="center">
-  <a href="https://www.liquiditygroup.com/" target="blank"><img src="https://assets-global.website-files.com/62455fb5c801f78400e3ec88/62a838dd0ef93090540a7839_Logo_No%20Drop.svg" width="200" alt="Nest Logo" /></a>
+  <img src="docs/portfolio/coinepy.webp" width="552" alt="Gold coins beside a climbing green chart and an arrow.">
 </p>
 
-[circleci-image]: https://img.shields.io/circleci/build/github/nestjs/nest/master?token=REPLACE_LOCALLY
-[circleci-url]: https://circleci.com/gh/nestjs/nest
+Set up a watchlist, follow a coin over time and see which price movements meet the alert threshold. The tracker can notify a live client while a separate service handles email.
 
-  <p align="center">A Mailling Micro-service built using NestJs framework, RabitMQ, and Docker.</p>
-    <p align="center">
-<a href="https://www.npmjs.com/~nestjscore" target="_blank"><img src="https://img.shields.io/badge/npm-v16.15.1-blue" alt="NPM Version" /></a>
-<a href="https://discord.gg/G7Qnnhy" target="_blank"><img src="https://img.shields.io/badge/docker-v20.10.14-brightgreen" alt="Discord"/></a>
-<a href="https://opencollective.com/nest#backer" target="_blank"><img src="https://img.shields.io/badge/amqplib-v0.9.0-yellowgreen" alt="Backers on Open Collective" /></a>
-</p>
+The [gateway](apps/gateway/src/gateway.controller.ts) exposes the watchlist API. The [tracker](apps/coin-tracker/src/) and [mailer](apps/mailing/src/) exchange work through RabbitMQ.
 
-## Description
+`NestJS` · `RabbitMQ` · `TypeORM` · `MySQL` · `WebSockets`
 
-This project is based on a technical test 
-[requirments](https://github.com/abnaceur/nestJs-mailing-microservice/tree/master/docs/NestJSHomeAssignment.pdf) for a Senior fullstack developer position at Liquidity Group. 
+[Local setup](#local-setup) · [Following a request](#following-a-request)
 
-## Prerequisite
+## Local setup
 
-```bash
-1 - Docker
-2 - Docker-compose
-3 - Git
-```
+This project began as a [technical exercise](https://github.com/abnaceur/nestJs-mailing-microservice/tree/master/docs/NestJSHomeAssignment.pdf). The codebase has since grown around the watchlist and notification services.
 
-## Installation for development
+Use Git, Docker and Docker Compose. Work with a local test database and a mail catcher. Review the service configuration before starting containers. Replace any historical test settings with values for your own isolated environment.
 
-1 - Clone the project repository
-```bash
-$ git clone https://github.com/abnaceur/nestJs-mailing-microservice.git
-```
+1. Clone the repository and enter its root directory.
+2. Review the configuration templates in `apps/gateway/` and `apps/mailing/`. Set local database, queue and mail values. Keep private settings outside commits.
+3. Use a local mail sink, such as MailDev on SMTP port `1025`, for development messages.
+4. Run `docker compose up --build` when the services point to your local environment.
 
-2 - Copy the environement variables for the gateway
-```bash
-$ cp apps/gateway/.env-example apps/gateway/.env
-```
+## Following a request
 
-3 - Copy the environment variables for the mailing<br/>
-PS: - there is a hard coded test email credential
-which will be no longer valid after this test due.
+The HTTP gateway listens on port `3000`. Start with the paginated watchlist endpoint, `GET /coinepy/watchlist/1/10`. The controller also defines search, history and watchlist operations. Review the corresponding service contracts before changing the response shape.
 
-To use Maildev, modify these two lines in .env-example
+The [mailing controller](apps/mailing/src/mailing.controller.ts) provides the message boundary. For development, use a local inbox and a synthetic recipient.
 
-```bash
-$ MAIL_HOST=[Get the docker container name]
-$ MAIL_PORT=1025
-```
-
-4 - Then copy the environment variables 
-```bash
-$ cp apps/mailing/.env-example apps/mailing/.env
-```
-
-## Running the app
-
-1 - Build and start the project
-```bash
-# development
-$ docker-compose up --build
-```
-
-PS: - This might take some time, go and grab a cup of coffe while waiting :)
-
-## Using the API
-You can access the API on port 3000 <br/>
-To send an email you need postman or curl (any other tool)<br/>
-
-Request body<br/>
-PS: - You can see the hard coded one as long as it is valid ;)
-```bash
+```json
 {
-  "to": "email_to",
-  "from":"email_from",
-  "subject": "enter_subject",
-  "body": "enter_body"
+  "to": "demo@example.invalid",
+  "from": "demo@example.invalid",
+  "subject": "Watchlist update",
+  "body": "A watched coin crossed the selected threshold."
 }
 ```
 
-API endpoint
-```bash
-$ http://localhost:3000/mail/send
-```
+## Credits
 
-## Stay in touch
-
-- Author - [Abdeljalil Naceur](https://naceur-abdeljalil.com/)
-
-## Acknowledgement
-[NestJs](https://nestjs.com/),<br/>
-[Docker](https://www.docker.com/),<br/>
-[ExpressJs](https://expressjs.com/),<br/>
-[Jest](https://jestjs.io/).<br/>
+Built by [Abdeljalil Naceur](https://github.com/abnaceur) with [NestJS](https://nestjs.com/), [Docker](https://www.docker.com/), [Express](https://expressjs.com/) and [Jest](https://jestjs.io/).
