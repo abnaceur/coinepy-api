@@ -3,7 +3,7 @@ const axios = require("axios");
 
 // Blockchains
 const bscEndpoint = `https://bsc-dataseed.binance.org/`;
-const ethEndpoint = `https://mainnet.infura.io/v3/REPLACE_WITH_LOCAL_ID`;
+const ethEndpoint = `https://mainnet.infura.io/v3/${process.env.INFURA_API_KEY || ""}`;
 
 class Coinepy {
   constructor(chainEndpoint, smcontractAddress, contractAbi) {

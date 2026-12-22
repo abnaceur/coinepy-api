@@ -10,13 +10,9 @@ import { MailingService } from "./mailing/mailing.service";
 @Injectable()
 export class CoinepyService {
   private readonly logger = new Logger(CoinepyService.name);
-<<<<<<< HEAD
-  private startRange = 351;
-  private endRange = 720;
-=======
-  private startRange = 0;
-  private endRange = 350;
->>>>>>> 404549208d0dc7c8208c5a61dbc67fd7bfad9cf6
+  // Zero-based offsets. A second worker can take a different interval.
+  private readonly startRange = Number(process.env.TRACKER_START || 0);
+  private readonly endRange = Number(process.env.TRACKER_END || 350);
 
   constructor(
     private readonly datasource: DataSource,
@@ -288,7 +284,7 @@ export class CoinepyService {
                 //   `${idx}: - ${pair.reserves[0].tokens[0].tokenName} growth is `,
                 //   growth
                 // );
-                
+
                 if (growth >= 3) {
                   this.createWatchList({ pairId: pair.id });
                   isGrowth = true;
@@ -306,10 +302,10 @@ export class CoinepyService {
       });
 
       let msgEmail = {
-        to: "demo@example.invalid",
+        to: process.env.ALERT_RECIPIENT || "demo@example.invalid",
         subject: "COINEPY BUMP DETECTED",
         text: growthTokens,
-        from: "demo@example.invalid",
+        from: process.env.MAIL_DEFAULT_EMAIL || "demo@example.invalid",
         template: "./send-email",
         context: {
           subject: "COINEPY BUMP DETECTED",

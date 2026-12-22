@@ -11,16 +11,14 @@ export class MailConfigService implements MailerOptionsFactory {
   createMailerOptions(): MailerOptions {
     return {
       transport: {
-        // To test with maildev
-        // host: this.configService.get('mail.host'),
-        // port: this.configService.get('mail.port'),
-        // ignoreTLS: false,
-        host: "send.one.com",
-        port: 465,
-        auth: {
-          user: "demo@example.invalid",
-          pass: "REPLACE_LOCALLY",
-        },
+        host: process.env.MAIL_HOST || '127.0.0.1',
+        port: Number(process.env.MAIL_PORT || 1025),
+        secure: process.env.MAIL_SECURE === 'true',
+        requireTLS: process.env.MAIL_REQUIRE_TLS === 'true',
+        auth: process.env.MAIL_USER ? {
+          user: process.env.MAIL_USER,
+          pass: process.env.MAIL_PASSWORD,
+        } : undefined,
       },
       template: {
         dir: path.join(process.env.PWD, 'apps/mailing/src/mail-templates'),

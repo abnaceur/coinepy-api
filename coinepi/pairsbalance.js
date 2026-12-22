@@ -1,5 +1,5 @@
 // var Web3 = require('web3');
-// var web3 = new Web3('https://mainnet.infura.io/v3/REPLACE_WITH_LOCAL_ID');
+
 // or
 // var web3 = new Web3(new Web3.providers.HttpProvider('http://localhost:8545'));
 
@@ -32,12 +32,12 @@
 // const Web3 = require("web3");
 
 // Replace 'YOUR_INFURA_API_KEY' with your Infura API key or provide your own Ethereum node URL
-// const web3 = new Web3(new Web3.providers.HttpProvider('https://mainnet.infura.io/v3/REPLACE_WITH_LOCAL_ID'));
+
 const Web3 = require("web3");
 
-const infuraApiKey = 'REPLACE_WITH_LOCAL_ID';
+const infuraApiKey = process.env.INFURA_API_KEY || '';
 // const bscEndpoint = `https://bsc-dataseed.binance.org/`;
-const bscEndpoint = `https://mainnet.infura.io/v3/REPLACE_WITH_LOCAL_ID`;
+const bscEndpoint = `https://mainnet.infura.io/v3/${process.env.INFURA_API_KEY || ""}`;
 
 // const web3 = new Web3(new Web3.providers.HttpProvider(bscEndpoint));
 const web3 = new Web3(bscEndpoint);
@@ -68,7 +68,7 @@ getTotalSupply();
 // const Web3 = require('web3');
 
 // // Replace 'YOUR_INFURA_API_KEY' with your Infura API key or provide your own Ethereum node URL
-// const infuraApiKey = 'REPLACE_WITH_LOCAL_ID';
+
 // const web3 = new Web3(`https://mainnet.infura.io/v3/${infuraApiKey}`);
 
 // // Replace 'YOUR_TOKEN_ADDRESS' with the actual ERC-20 token address
@@ -97,7 +97,7 @@ getTotalSupply();
 // var Eth = require('web3-eth');
 
 // "Eth.providers.givenProvider" will be set if in an Ethereum supported browser.
-// var eth = new Eth(Eth.givenProvider || 'ws://mainnet.infura.io/v3/REPLACE_WITH_LOCAL_ID');
+
 
 // or using the web3 umbrella package
 

@@ -2,3 +2,14 @@
 ./mysql_data
 mysql_data/
 node_modules
+
+# Local service configuration, dependencies and compiled output
+.env
+.env-*
+.env.*
+!.env-example
+!.env.example
+ormconfig.json
+/dist/
+*.pem
+*.key

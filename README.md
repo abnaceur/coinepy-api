@@ -1,29 +1,46 @@
 # Coinepy
 
-A watchlist that turns cryptocurrency price changes into live updates and email alerts.
+A NestJS prototype that connects a cryptocurrency watchlist to live price updates and email alerts.
 
 <p align="center">
   <img src="docs/portfolio/coinepy.webp" width="552" alt="Gold coins beside a climbing green chart and an arrow.">
 </p>
 
-Set up a watchlist, follow a coin over time and see which price movements meet the alert threshold. The tracker can notify a live client while a separate service handles email.
+[Gateway](apps/gateway/src/gateway.controller.ts) · [Coin tracker](apps/coin-tracker/src/) · [Mail service](apps/mailing/src/) · [Original assignment](docs/NestJSHomeAssignment.pdf)
 
-The [gateway](apps/gateway/src/gateway.controller.ts) exposes the watchlist API. The [tracker](apps/coin-tracker/src/) and [mailer](apps/mailing/src/) exchange work through RabbitMQ.
+## From a watchlist to an alert
 
-`NestJS` · `RabbitMQ` · `TypeORM` · `MySQL` · `WebSockets`
+1. The HTTP gateway receives a watchlist request and reads persistent records through TypeORM and MySQL.
+2. The tracker processes changes and exposes live updates to connected clients.
+3. RabbitMQ carries a message to the mail service when an alert needs to be sent.
 
-[Local setup](#local-setup) · [Following a request](#following-a-request)
+The repository includes the original technical exercise and experimental data imports. Market integrations may have changed since the prototype was built.
 
 ## Local setup
 
-This project began as a [technical exercise](https://github.com/abnaceur/nestJs-mailing-microservice/tree/master/docs/NestJSHomeAssignment.pdf). The codebase has since grown around the watchlist and notification services.
+Use Node.js, npm, Docker Compose and a local SMTP sink. The Compose file starts infrastructure. Launch the application processes separately from the repository root.
 
-Use Git, Docker and Docker Compose. Work with a local test database and a mail catcher. Review the service configuration before starting containers. Replace any historical test settings with values for your own isolated environment.
+```sh
+cp .env.example .env
+```
 
-1. Clone the repository and enter its root directory.
-2. Review the configuration templates in `apps/gateway/` and `apps/mailing/`. Set local database, queue and mail values. Keep private settings outside commits.
-3. Use a local mail sink, such as MailDev on SMTP port `1025`, for development messages.
-4. Run `docker compose up --build` when the services point to your local environment.
+Set a local MySQL root password and application password in `.env`. The three services share the root environment file. It includes the RabbitMQ URI and queue name. For local email checks, use a mail catcher and a recipient address you control.
+
+```sh
+docker compose up -d mysql rabbitmq
+npm ci --legacy-peer-deps --ignore-scripts
+npm run build
+npm run build -- coin-tracker
+npm run build -- mailing
+```
+
+The historical lockfile mixes NestJS peer versions, so the install command uses legacy peer resolution. The tracker defaults to the first 350 records. Set `TRACKER_START` and `TRACKER_END` for another interval. The start offset is inclusive and the end is exclusive.
+
+Start the three services in separate terminals with `npm run start:dev -- gateway`, `npm run start:dev -- coin-tracker` and `npm run start:dev -- mailing`. The default HTTP port is `3000`. Set `INFURA_API_KEY` for requests to Ethereum mainnet. When running the standalone import scripts, export this variable in your shell.
+
+Keep real passwords, mail accounts and provider keys out of tracked files. Keep `.env` local. The legacy TypeORM CLI also has a separate [configuration template](ormconfig.example.json).
+
+This project uses MySQL 5.7 and automatic schema synchronization. Use an isolated development database with disposable data.
 
 ## Following a request
 

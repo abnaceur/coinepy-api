@@ -34,7 +34,7 @@ export class GatewayService {
     private readonly accountRepository: Repository<Account>
   ) {
     this.bscEndpoint = `https://bsc-dataseed.binance.org/`;
-    this.ethEndpoint = `https://mainnet.infura.io/v3/REPLACE_WITH_LOCAL_ID`;
+    this.ethEndpoint = `https://mainnet.infura.io/v3/${process.env.INFURA_API_KEY || ""}`;
   }
 
   getQueryRunner() {

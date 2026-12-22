@@ -264,10 +264,10 @@ export class CoinepyService {
       });
 
       let msgEmail = {
-        to: "demo@example.invalid",
+        to: process.env.ALERT_RECIPIENT || "demo@example.invalid",
         subject: "COINEPY BUMP DETECTED",
         text: growthTokens,
-        from: "demo@example.invalid",
+        from: process.env.MAIL_DEFAULT_EMAIL || "demo@example.invalid",
         template: "./send-email",
         context: {
           subject: "COINEPY BUMP DETECTED",

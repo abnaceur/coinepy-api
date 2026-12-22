@@ -18,18 +18,18 @@ import { MailingService } from "./mailing/mailing.service";
     TypeOrmModule.forFeature([Pair, GatewayRepository]),
     ConfigModule.forRoot({
       isGlobal: true,
-      envFilePath: "./apps/gateway/.env",
+      envFilePath: ["./apps/coin-tracker/.env", ".env"],
     }),
     RmqModule.register({
       name: MAILING_SERVICE,
     }),
     TypeOrmModule.forRoot({
       type: "mysql",
-      host: "localhost",
-      port: 3306,
-      username: "abn",
-      password: "root",
-      database: "coinepy",
+      host: process.env.DB_HOST || "127.0.0.1",
+      port: Number(process.env.DB_PORT || 3306),
+      username: process.env.MYSQL_USER,
+      password: process.env.MYSQL_PASSWORD,
+      database: process.env.MYSQL_DATABASE,
       entities: [WatchList, Pair, Price, Reserve, Token, Investment, Account],
       synchronize: true,
     }),
@@ -44,7 +44,7 @@ import { MailingService } from "./mailing/mailing.service";
     { provide: "bscEndpoint", useValue: "https://bsc-dataseed.binance.org/" },
     {
       provide: "ethEndpoint",
-      useValue: "https://mainnet.infura.io/v3/REPLACE_WITH_LOCAL_ID",
+      useValue: `https://mainnet.infura.io/v3/${process.env.INFURA_API_KEY || ""}`,
     },
   ],
 })
